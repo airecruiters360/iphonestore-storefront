@@ -1035,22 +1035,51 @@ function isUnlockedCarrier(carrier) {
 function serviceAddonCharges(l) {
   const chosen = chosenVariant(l);
   const state = getAddonState(l.listing_id);
-  if (!state.service || !isUnlockedCarrier(chosen.carrier)) return { total: 0, lines: [], service: false, protection: false, prepay4: false };
+  const svcOn = !!state.service && isUnlockedCarrier(chosen.carrier);
   const lines = [];
-  lines.push({ label: state.prepay4 ? "Service - 4 months prepaid" : "Service - first month", price: state.prepay4 ? 120 : 30 });
-  lines.push({ label: "Activation fee (one-time)", price: 25 });
-  if (state.prepay4) lines.push({ label: "Free bundle promo (Case + Screen Protector + 30W Charging Block, $110 value)", price: 0 });
-  if (state.protection) {
-    lines.push({ label: state.prepay4 ? "Device Protection - 4 months prepaid" : "Device Protection - first month", price: state.prepay4 ? 32 : 8 });
+  if (svcOn) {
+    lines.push({ label: state.prepay4 ? "Service - 4 months prepaid" : "Service - first month", price: state.prepay4 ? 120 : 30 });
+    lines.push({ label: "Activation fee (one-time)", price: 25 });
+    if (state.prepay4) lines.push({ label: "Free bundle promo (Case + Screen Protector + 30W Charging Block, $110 value)", price: 0 });
   }
-  const total = round2(lines.reduce((s, x) => s + x.price, 0));
-  return { total, lines, service: true, protection: state.protection, prepay4: state.prepay4 };
+  const prepay = svcOn && !!state.prepay4;
+  if (state.protection) {
+    lines.push({ label: prepay ? "DeviceCare - 4 months prepaid" : "DeviceCare - first month", price: prepay ? 32 : 8 });
+  }
+  if (!lines.length) return { total: 0, lines: [], service: false, protection: false, prepay4: false };
+  const total = round2(lines.reduce((sum, x) => sum + x.price, 0));
+  return { total, lines, service: svcOn, protection: !!state.protection, prepay4: prepay };
 }
 function addonSummaryLabel(addon) {
-  if (!addon || !addon.service) return null;
-  const parts = [`Service ON - $30/mo + $25 activation${addon.prepay4 ? " (4-month prepay $120, includes free Case+Screen+30W Charger bundle, $110 value)" : " (billed monthly)"}`];
-  if (addon.protection) parts.push(`Device Protection ON - $8/mo${addon.prepay4 ? " (4-month prepay $32)" : " (billed monthly)"}`);
+  if (!addon || (!addon.service && !addon.protection)) return null;
+  const parts = [];
+  if (addon.service) parts.push(`Service ON - $30/mo + $25 activation${addon.prepay4 ? " (4-month prepay $120, includes free Case+Screen+30W Charger bundle, $110 value)" : " (billed monthly)"}`);
+  if (addon.protection) parts.push(`DeviceCare ON - $8/mo${addon.prepay4 ? " (4-month prepay $32)" : " (first month charged now)"}`);
   return parts.join("; ");
+}
+function careModuleHtml(l) {
+  const state = getAddonState(l.listing_id);
+  const chosen = chosenVariant(l);
+  const prepay = !!state.service && !!state.prepay4 && isUnlockedCarrier(chosen.carrier);
+  return `<div class="addon-module">
+      <div class="addon-header">
+        <div><span class="addon-title">DeviceCare</span><span class="addon-badge">Add to any purchase</span></div>
+        <button type="button" class="addon-toggle${state.protection ? " on" : ""}" id="protectionToggle" aria-pressed="${!!state.protection}"></button>
+      </div>
+      <div class="addon-body" style="display:${state.protection ? "block" : "none"};">
+        <div>$8.00/mo - loss &amp; theft replacement coverage, $0 front screen and back glass repair for accidental damage, plus a bonus digital security suite of your choice.</div>
+        <div class="addon-line"><span>DeviceCare${prepay ? " - 4 months prepaid" : " - first month"}</span><span>${money(prepay ? 32 : 8)}</span></div>
+      </div>
+    </div>`;
+}
+function bindCare(l) {
+  const t = document.getElementById("protectionToggle");
+  if (t) t.addEventListener("click", () => {
+    const st = getAddonState(l.listing_id);
+    st.protection = !st.protection;
+    renderServiceAddon(l);
+    updateOptTotal();
+  });
 }
 function renderServiceAddon(l) {
   const slot = document.getElementById("serviceAddonSlot");
@@ -1060,7 +1089,7 @@ function renderServiceAddon(l) {
   const unlocked = isUnlockedCarrier(chosen.carrier);
   if (!unlocked) {
     const hasUnlockedOption = listingCarriers(l).some((c) => isUnlockedCarrier(c));
-    slot.innerHTML = `<div class="addon-locked-panel">Activation service isn't available on locked devices.${hasUnlockedOption ? ' <a id="switchToUnlockedLink" href="#">Switch to unlocked to see plans</a>' : ""}</div>`;
+    slot.innerHTML = careModuleHtml(l) + `<div class="addon-locked-panel">Activation service isn't available on locked devices.${hasUnlockedOption ? ' <a id="switchToUnlockedLink" href="#">Switch to unlocked to see plans</a>' : ""}</div>`;
     const link = document.getElementById("switchToUnlockedLink");
     if (link) link.addEventListener("click", (e) => {
       e.preventDefault();
@@ -1079,9 +1108,10 @@ function renderServiceAddon(l) {
         if (unlockedValue) selectOptAttr("carrier", unlockedValue);
       }
     });
+    bindCare(l);
     return;
   }
-  slot.innerHTML = `
+  slot.innerHTML = careModuleHtml(l) + `
     <div class="addon-module">
       <div class="addon-header">
         <div><span class="addon-title">Activate with service</span><span class="addon-badge">On America's most reliable 5G network</span></div>
@@ -1094,22 +1124,11 @@ function renderServiceAddon(l) {
         <div class="addon-promo">
           <label><input type="checkbox" id="servicePrepayToggle" ${state.prepay4 ? "checked" : ""} /><span>Prepay 4 months of service ($120) and get a Case, Screen Protector, and 30W Charging Block - a $110 value, free.</span></label>
         </div>
-        <div class="addon-nested">
-          <div class="addon-header">
-            <span class="addon-title" style="font-size:13px;">Device Protection</span>
-            <button type="button" class="addon-toggle${state.protection ? " on" : ""}" id="protectionToggle" aria-pressed="${state.protection}"></button>
-          </div>
-          <div class="addon-body" style="display:${state.protection ? "block" : "none"};">
-            <div>$8.00/mo - loss &amp; theft replacement coverage, $0 front screen and back glass repair for accidental damage, plus a bonus digital security suite of your choice.</div>
-            <div class="addon-line"><span>Protection${state.prepay4 ? " - 4 months prepaid" : " - monthly"}</span><span>${money(state.prepay4 ? 32 : 8)}</span></div>
-          </div>
-        </div>
       </div>
     </div>
   `;
   document.getElementById("serviceToggle").addEventListener("click", () => {
     state.service = !state.service;
-    if (!state.service) state.protection = false;
     renderServiceAddon(l);
     updateOptTotal();
   });
@@ -1119,12 +1138,7 @@ function renderServiceAddon(l) {
     renderServiceAddon(l);
     updateOptTotal();
   });
-  const protToggle = document.getElementById("protectionToggle");
-  if (protToggle) protToggle.addEventListener("click", () => {
-    state.protection = !state.protection;
-    renderServiceAddon(l);
-    updateOptTotal();
-  });
+  bindCare(l);
 }
 const BUNDLE_LABELS = {
 none: null,
