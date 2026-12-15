@@ -515,16 +515,18 @@ footer a { color: var(--ink-soft); }
 </label>
 </div>
 
-<label class="bundle-option" style="display:none;">
+
+
+<div id="serviceAddonSlot"></div>
+<div style="font-size:15px;font-weight:700;margin:18px 0 8px;color:#1d1d1f;">5. Protection</div>
+<label class="bundle-option">
 <input type="checkbox" id="warrantyOptIn" />
 <div class="bundle-text">
 <div class="bundle-name">12-Month Extended Warranty</div>
-<div class="bundle-desc">Optional add-on beyond the included 90-day warranty. Charged at face value - no markup or discount.</div>
+<div class="bundle-desc">Optional protection beyond the included 90-day warranty.</div>
 </div>
 <div class="bundle-price" id="warrantyPriceLabel">$0.00</div>
 </label>
-
-<div id="serviceAddonSlot"></div>
 
 <div style="display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #e2e8f0;padding-top:12px;margin-top:4px;">
 <span style="font-size:13px;color:#64748b;">Total</span>
@@ -1162,7 +1164,6 @@ function renderServiceAddon(l) {
     var wifi = /wifi/i.test(c);
     html += optTile('data-conn="carrier:' + c + '"', wifi ? "Wi-Fi only" : c + " (locked)", wifi ? "No cellular. Works on Wi-Fi." : "Works only with " + c, choice === c, okCar(c));
   });
-  html += optStepHead(5, "DeviceCare") + careModuleHtml(l);
   slot.innerHTML = html;
   slot.querySelectorAll("[data-conn]").forEach(function (btn) {
     btn.addEventListener("click", function () {
