@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="robots" content="noindex" />
 <title>iPhoneStore.io - Unlocked & Certified Devices</title>
 <meta name="description" content="Shop unlocked and certified phones. Retail pricing, ready to ship." />
 
@@ -429,6 +428,7 @@ footer a { color: var(--ink-soft); }
 .wholesale-inner h3 { font-size:18px; font-weight:700; margin:0 0 4px; color:var(--ink); }
 .wholesale-inner p { font-size:13px; color:var(--ink-soft); margin:0; }
 .wholesale-inner .btn-primary { flex:none; padding:12px 22px; }
+.pay-mode-btn[data-mode="full"]{display:none}
 </style>
 </head>
 <body>
@@ -443,55 +443,10 @@ footer a { color: var(--ink-soft); }
 </div>
 </header>
 
-<div class="gateway-caption"><span class="q">Which are you?</span></div>
-<div class="gateway">
-<button type="button" class="gate apple" id="gateApple">
-<div class="glyph"></div>
-<span class="kicker">Team iPhone</span>
-<h2>Apple</h2>
-<span class="gate-cta">Shop iPhone &rarr;</span>
-</button>
-<button type="button" class="gate samsung" id="gateSamsung">
-<div class="glyph"></div>
-<span class="kicker">Team Galaxy</span>
-<h2>Samsung</h2>
-<span class="gate-cta">Shop Galaxy &rarr;</span>
-</button>
-</div>
-<div class="other-brands">
-<div class="ob-head">Or browse other brands</div>
-<div class="ob-row">
-<button type="button" class="ob-tile" data-brand="Motorola"><div class="mini-glyph"></div><div><div class="label">Motorola</div><div class="sub">Budget &amp; midrange</div></div></button>
-<button type="button" class="ob-tile" data-brand="TCL"><div class="mini-glyph"></div><div><div class="label">TCL</div><div class="sub">Value picks</div></div></button>
-<button type="button" class="ob-tile" data-brand="Other"><div class="mini-glyph"></div><div><div class="label">Everything else</div><div class="sub">Pixel, tablets &amp; more</div></div></button>
-<button type="button" class="ob-tile" data-brand="Accessories"><div class="mini-glyph"></div><div><div class="label">Accessories &amp; Services</div><div class="sub">Cases, chargers, warranty</div></div></button>
-</div>
-</div>
-
-<div class="why-section">
-<div class="why-head">
-<div class="kicker">Why iPhoneStore.io</div>
-<h3>The store people come back to</h3>
-<p>We inspect, test, and stand behind every device we sell &mdash; here's what that means for you.</p>
-</div>
-<div class="why-grid">
-<div class="why-card"><div class="icon">&#10003;</div><h4>Every device inspected</h4><p>Full diagnostic on battery health, screen, and function before it's ever listed &mdash; graded honestly, not guessed at.</p></div>
-<div class="why-card"><div class="icon">&#128737;</div><h4>90-day warranty</h4><p>Something goes wrong that isn't your fault? We fix it or swap it, no runaround.</p></div>
-<div class="why-card"><div class="icon">&#128179;</div><h4>Pay your way</h4><p>Full price today by card, or split it into monthly payments with Affirm &mdash; no store card needed.</p></div>
-<div class="why-card"><div class="icon">&#9889;</div><h4>Ships fast, or pick up local</h4><p>Most orders leave same or next business day &mdash; or skip shipping and grab it in store.</p></div>
-</div>
-<div class="story-band">
-<div class="glyph-row"><div class="sglyph"></div><div class="sglyph"></div><div class="sglyph"></div></div>
-<div class="text">
-<h4>Our story</h4>
-<p>iPhoneStore.io is run by people who've been buying, testing, and reselling phones for years &mdash; this storefront is just us bringing that same shop online for everyone.</p>
-</div>
-</div>
-</div>
-
 <div class="hero">
-<h1>Unlocked & certified devices, ready to ship.</h1>
-<p>Live inventory, updated in real time. Pay in full by card, or split it into monthly payments with Affirm.</p>
+<a href="/" style="font-size:13px;color:var(--ink-soft);text-decoration:none;">&larr; Home</a>
+<h1>Shop devices</h1>
+<p>Certified phones with a 90-day warranty. Pay over time with Affirm. Don't see what you want? Call or text (928) 923-6882.</p>
 </div>
 
 <div class="controls">
@@ -521,62 +476,6 @@ footer a { color: var(--ink-soft); }
 
 <div class="section-title" id="accessoriesTitle" style="display:none;">Accessories & Services</div>
 <div class="grid" id="accessoriesGrid" style="display:none;"></div>
-
-<div class="wholesale-banner">
-<div class="wholesale-inner">
-<div>
-<h3>Buying in bulk?</h3>
-<p>Get pricing for 10+ units &mdash; we work with resellers, repair shops, and businesses.</p>
-</div>
-<button type="button" class="btn-primary" id="wholesaleOpenBtn">Get wholesale pricing</button>
-</div>
-</div>
-
-<div class="modal-overlay" id="wholesaleOverlay">
-<div class="modal">
-<div id="wholesaleForm">
-<h2>Wholesale &amp; bulk orders</h2>
-<p class="sub">Tell us what you're looking for and we'll follow up with pricing.</p>
-<div class="field">
-<label>Company name *</label>
-<input id="wCompany" type="text" placeholder="Your business name">
-</div>
-<div class="field">
-<label>Contact name *</label>
-<input id="wContact" type="text" placeholder="Jane Doe">
-</div>
-<div class="field-row">
-<div class="field">
-<label>Phone</label>
-<input id="wPhone" type="tel" placeholder="(555) 123-4567">
-</div>
-<div class="field">
-<label>Email</label>
-<input id="wEmail" type="email" placeholder="jane@business.com">
-</div>
-</div>
-<div class="field">
-<label>Quantity / volume interested</label>
-<input id="wQuantity" type="text" placeholder="e.g. 25 iPhone 13s">
-</div>
-<div class="field">
-<label>Message (optional)</label>
-<textarea id="wMessage" rows="2" placeholder="Anything else we should know"></textarea>
-</div>
-<div class="modal-actions">
-<button class="btn-secondary" id="wholesaleCancelBtn">Cancel</button>
-<button class="btn-primary" id="wholesaleSubmitBtn">Submit</button>
-</div>
-</div>
-<div id="wholesaleSuccess" style="display:none;">
-<div class="success-msg">
-<h2>Thanks!</h2>
-<p class="sub">We got your request and will follow up with wholesale pricing shortly.</p>
-<button class="btn-primary" id="wholesaleCloseSuccessBtn" style="width:100%;">Close</button>
-</div>
-</div>
-</div>
-</div>
 
 <footer>
 &copy; <span id="year"></span> iPhoneStore.io. Prices and availability subject to change. · <a href="/help.html">Help & Contact</a>
@@ -696,12 +595,12 @@ footer a { color: var(--ink-soft); }
 
 <div class="pay-divider">Choose how to pay</div>
 <div class="pay-mode-toggle">
-<button type="button" class="pay-mode-btn active" data-mode="full">
+<button type="button" class="pay-mode-btn" data-mode="full">
 <div class="pay-mode-name">Pay in full</div>
 <div class="pay-mode-amount" id="payModeFullAmount">$0.00</div>
 <div class="pay-mode-sub">Credit or debit card</div>
 </button>
-<button type="button" class="pay-mode-btn" data-mode="financing">
+<button type="button" class="pay-mode-btn active" data-mode="financing">
 <div class="pay-mode-name">Pay over time</div>
 <div class="pay-mode-amount" id="payModeFinancingAmount">$0.00</div>
 <div class="pay-mode-sub">Affirm monthly payments</div>
@@ -867,10 +766,13 @@ document.getElementById("content").innerHTML = `<div class="empty">Couldn't load
 console.error(error);
 return;
 }
-allListings = data || [];
+const FEATURED = ["iphone17promax","iphone17air","iphone17e","iphone16promax","iphone16","iphone16e","iphone15promax","iphone15","galaxys26fe","galaxys25ultra","galaxys25","galaxys24","galaxys23ultra","galaxya37","galaxya17","motoedge25","motogstylus25","motogplay26","googlepixel10a","tcl50xe"];
+allListings = (data || []).filter((l) => FEATURED.includes(String(l.product_name).toLowerCase().replace(/[^a-z0-9]/g, "")));
 buildCarrierFilter();
 render();
 renderAccessories();
+const qb = new URLSearchParams(location.search).get("brand");
+if (qb) { document.getElementById("manufacturerFilter").value = qb; applyFilters(); }
 }
 
 function buildCarrierFilter() {
@@ -1278,7 +1180,7 @@ if (e.target.id === "optionsOverlay") e.target.classList.remove("open");
 });
 
 // ========================= Cart modal =========================
-let currentPayMode = "full";
+let currentPayMode = "financing";
 
 function openCart() {
 document.getElementById("cartForm").style.display = "block";
@@ -1553,7 +1455,7 @@ btn.style.display = currentPayMode === "financing" && affirmConfigured ? "block"
 function updateAfsCardButton() {
 const btn = document.getElementById("afsCardBtn");
 if (!btn) return;
-btn.style.display = currentPayMode === "full" ? "block" : "none";
+btn.style.display = "none"; // card hidden until the AFS tokenization key is fixed
 }
 
 // Set right before createOrder throws on a validation failure (e.g. missing
@@ -1785,67 +1687,6 @@ if (validationError) { setPaymentMessage(validationError); return; }
 setPaymentMessage("");
 if (!window.CollectJS) { setPaymentMessage("Card checkout is unavailable right now."); return; }
 window.CollectJS.startPaymentRequest();
-});
-
-document.getElementById("gateApple").addEventListener("click", () => {
-document.getElementById("manufacturerFilter").value = "iPhone";
-applyFilters();
-document.getElementById("content").scrollIntoView({behavior:"smooth"});
-});
-document.getElementById("gateSamsung").addEventListener("click", () => {
-document.getElementById("manufacturerFilter").value = "Samsung";
-applyFilters();
-document.getElementById("content").scrollIntoView({behavior:"smooth"});
-});
-document.querySelectorAll(".ob-tile").forEach((btn) => {
-btn.addEventListener("click", () => {
-document.getElementById("manufacturerFilter").value = btn.dataset.brand;
-applyFilters();
-document.getElementById("content").scrollIntoView({behavior:"smooth"});
-});
-});
-
-function openWholesaleModal() {
-document.getElementById("wholesaleForm").style.display = "block";
-document.getElementById("wholesaleSuccess").style.display = "none";
-document.getElementById("wCompany").value = "";
-document.getElementById("wContact").value = "";
-document.getElementById("wPhone").value = "";
-document.getElementById("wEmail").value = "";
-document.getElementById("wQuantity").value = "";
-document.getElementById("wMessage").value = "";
-document.getElementById("wholesaleOverlay").classList.add("open");
-}
-function closeWholesaleModal() { document.getElementById("wholesaleOverlay").classList.remove("open"); }
-document.getElementById("wholesaleOpenBtn").addEventListener("click", openWholesaleModal);
-document.getElementById("wholesaleCancelBtn").addEventListener("click", closeWholesaleModal);
-document.getElementById("wholesaleCloseSuccessBtn").addEventListener("click", closeWholesaleModal);
-document.getElementById("wholesaleOverlay").addEventListener("click", (e) => { if (e.target.id === "wholesaleOverlay") closeWholesaleModal(); });
-document.getElementById("wholesaleSubmitBtn").addEventListener("click", async () => {
-const company = document.getElementById("wCompany").value.trim();
-const contact = document.getElementById("wContact").value.trim();
-const phone = document.getElementById("wPhone").value.trim();
-const email = document.getElementById("wEmail").value.trim();
-const quantity = document.getElementById("wQuantity").value.trim();
-const message = document.getElementById("wMessage").value.trim();
-if (!company || !contact) { alert("Please enter your company name and contact name."); return; }
-const btn = document.getElementById("wholesaleSubmitBtn");
-btn.disabled = true;
-btn.textContent = "Submitting...";
-const { error } = await sb.from("wholesale_inquiries").insert({
-company_name: company,
-customer_name: contact,
-customer_phone: phone || null,
-customer_email: email || null,
-quantity_requested: quantity || null,
-message: message || null,
-status: "new"
-});
-btn.disabled = false;
-btn.textContent = "Submit";
-if (error) { console.error(error); alert("Something went wrong submitting your request. Please try again."); return; }
-document.getElementById("wholesaleForm").style.display = "none";
-document.getElementById("wholesaleSuccess").style.display = "block";
 });
 
 loadListings();
