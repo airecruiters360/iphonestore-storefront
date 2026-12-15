@@ -485,14 +485,14 @@ footer a { color: var(--ink-soft); }
 <div class="modal-overlay" id="optionsOverlay">
 <div class="modal">
 <div id="optPhotoSlot" style="width:100%;aspect-ratio:1/1;max-height:180px;background:#f1f5f9;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px;margin-bottom:12px;overflow:hidden;">Photo coming soon</div>
-<h2>Add to cart</h2>
+<h2>Build your phone</h2>
 <p class="sub" id="optSub"></p>
 <div class="modal-specs" id="optSpecs"></div>
 <p class="modal-desc" id="optDescription"></p>
 
-<div class="bundles">
+<div class="bundles" style="display:none;">
 <label class="bundle-option">
-<input type="radio" name="bundle" value="case_screen_charger" data-price="39.99" checked />
+<input type="radio" name="bundle" value="case_screen_charger" data-price="39.99" />
 <div class="bundle-text">
 <div class="bundle-name">Case + screen + 20W charging block<span class="bundle-tag">Online exclusive</span></div>
 <div class="bundle-desc">Fitted case, tempered glass screen protector, and a 20W USB-C fast charging block.</div>
@@ -508,14 +508,14 @@ footer a { color: var(--ink-soft); }
 <div class="bundle-price">$24.99</div>
 </label>
 <label class="bundle-option">
-<input type="radio" name="bundle" value="none" />
+<input type="radio" name="bundle" value="none" checked />
 <div class="bundle-text">
 <div class="bundle-name">No accessories</div>
 </div>
 </label>
 </div>
 
-<label class="bundle-option">
+<label class="bundle-option" style="display:none;">
 <input type="checkbox" id="warrantyOptIn" />
 <div class="bundle-text">
 <div class="bundle-name">12-Month Extended Warranty</div>
@@ -533,10 +533,18 @@ footer a { color: var(--ink-soft); }
 
 <div class="modal-actions">
 <button class="btn-secondary" id="optCancelBtn">Cancel</button>
-<button class="btn-primary" id="optAddBtn">Add to Cart</button>
+<button class="btn-primary" id="optAddBtn">Add to bag</button>
 </div>
 </div>
 </div>
+
+<!-- Accessories after add to bag -->
+<div class="modal-overlay" id="accOverlay"><div class="modal">
+<h2>Added to your bag</h2>
+<p class="sub">Add accessories to go with it, or continue to your bag.</p>
+<div id="accList"></div>
+<div class="modal-actions"><button class="btn-primary" id="accDoneBtn">Review bag</button></div>
+</div></div>
 
 <!-- Cart + checkout modal -->
 <div class="modal-overlay" id="cartOverlay">
@@ -768,6 +776,31 @@ return;
 }
 const FEATURED = ["iphone17promax","iphone17air","iphone17e","iphone16promax","iphone16","iphone16e","iphone15promax","iphone15","galaxys26fe","galaxys25ultra","galaxys25","galaxys24","galaxys23ultra","galaxya37","galaxya17","motoedge25","motogstylus25","motogplay26","googlepixel10a","tcl50xe"];
 allListings = (data || []).filter((l) => FEATURED.includes(String(l.product_name).toLowerCase().replace(/[^a-z0-9]/g, "")));
+var GRADE_MAP = { "NEW": "NEW", "A+": "A", "A": "A", "AB": "AB", "B": "B" };
+var GRADE_ORDER = ["NEW", "A", "AB", "B"];
+allListings = allListings.map(function (l) {
+  var variants = (l.variants || []).filter(function (v) { return GRADE_MAP[String(v.grade).trim().toUpperCase()]; }).map(function (v) { return Object.assign({}, v, { grade: GRADE_MAP[String(v.grade).trim().toUpperCase()] }); });
+  if (!variants.length) return null;
+  variants.sort(function (a, b) { return (GRADE_ORDER.indexOf(a.grade) - GRADE_ORDER.indexOf(b.grade)) || (Number(a.price) - Number(b.price)); });
+  var grade_options = GRADE_ORDER.filter(function (g) { return variants.some(function (v) { return v.grade === g; }); }).map(function (g) {
+    var vs = variants.filter(function (v) { return v.grade === g; });
+    var orig = (l.grade_options || []).find(function (x) { return String(x.grade).trim().toUpperCase().replace("+", "") === g; }) || {};
+    return Object.assign({}, orig, { grade: g, price: vs[0].price, device_catalog_id: vs[0].device_catalog_id, quantity: vs.reduce(function (sum, v) { return sum + Number(v.quantity || 0); }, 0) });
+  });
+  var colours = variants.map(function (v) { return v.colour; });
+  var cars = variants.map(function (v) { return v.carrier; });
+  return Object.assign({}, l, {
+    variants: variants,
+    grade_options: grade_options,
+    colour_options: (l.colour_options || []).filter(function (c) { return colours.indexOf(c.colour) >= 0; }),
+    carriers: (l.carriers || []).filter(function (c) { return cars.indexOf(c.carrier) >= 0; }),
+    retail_price: Math.min.apply(null, variants.map(function (v) { return Number(v.price); })),
+    quantity_available: variants.reduce(function (sum, v) { return sum + Number(v.quantity || 0); }, 0),
+  });
+}).filter(Boolean);
+Object.keys(MODEL_SIBS).forEach(function (k) { delete MODEL_SIBS[k]; });
+allListings.forEach(function (l) { (MODEL_SIBS[l.product_name] = MODEL_SIBS[l.product_name] || []).push(l); });
+Object.keys(MODEL_SIBS).forEach(function (k) { MODEL_SIBS[k].sort(function (a, b) { return storageGB(a.storage) - storageGB(b.storage); }); });
 buildCarrierFilter();
 render();
 renderAccessories();
@@ -851,6 +884,7 @@ const matchesCarrier = carrier === "all" || listingCarriers(l).includes(carrier)
 const matchesManufacturer = manufacturer === "all" || manufacturerLabel(l) === manufacturer;
 return matchesTerm && matchesCarrier && matchesManufacturer;
 });
+filtered = modelReps(filtered);
 
 // Default homepage view (no search/filter/sort applied): Apple-style
 // horizontal category rows, newest-to-oldest left to right, mobile-friendly
@@ -878,7 +912,19 @@ content.innerHTML = `<div class="grid">${filtered.map(cardHtml).join("")}</div>`
 content.querySelectorAll(".cta").forEach((btn) => { btn.addEventListener("click", () => openOptions(btn.dataset.listingId)); }); content.querySelectorAll(".swatch[data-colour], .pill[data-colour]").forEach((btn) => { btn.addEventListener("click", () => { if (btn.disabled) return; selectedColour[btn.dataset.listingId] = btn.dataset.colour; render(); }); }); content.querySelectorAll(".pill[data-carrier]").forEach((btn) => { btn.addEventListener("click", () => { if (btn.disabled) return; selectedCarrier[btn.dataset.listingId] = btn.dataset.carrier; render(); }); }); content.querySelectorAll(".grade-select").forEach((sel) => { sel.addEventListener("change", () => { selectedGrade[sel.dataset.listingId] = sel.value; render(); }); }); refreshAffirmPromos();
 }
 
-/* --- Grade / condition descriptions (per iPhoneStore.io grading chart, effective Aug 2026) --- */ const GRADE_DESCRIPTIONS = { new: "No visible wear - indistinguishable from a new device on normal inspection. Screen and housing free of scratches, scuffs and dents. Fully tested and functional. Comes with a 30-day exchange guarantee - exchange for the same model or receive store credit toward another device (you pay return shipping). All devices include a 90-day warranty.", a: "Nearly flawless - no scratches visible at arm's length. May carry faint micro-marks only detectable under direct light at close range. Fully tested and functional. Comes with a 30-day exchange guarantee - exchange for the same model or receive store credit toward another device (you pay return shipping). All devices include a 90-day warranty.", ab: "Light wear visible on close inspection - fine surface scratches or minor scuffing on the housing. Screen free of deep or feelable scratches. Fully tested and functional. Comes with a 30-day exchange guarantee - exchange for the same model or receive store credit toward another device (you pay return shipping). All devices include a 90-day warranty.", b: "Normal signs of use - light to moderate scratches and scuffing on the housing and/or screen, clearly visible but not distracting in use. Fully tested and functional. Comes with a 30-day exchange guarantee - exchange for the same model or receive store credit toward another device (you pay return shipping). All devices include a 90-day warranty.", bc: "Moderate to heavy cosmetic wear - noticeable scratches, scuffing, and possible small dings or edge/corner wear. Fully presentable but visibly used. Fully tested and functional. Comes with a 30-day exchange guarantee - exchange for the same model or receive store credit toward another device (you pay return shipping). All devices include a 90-day warranty.", c: "Heavy cosmetic wear - deep scratches, significant scuffing, dents or finish loss. Priced accordingly. Cosmetics only; function is unaffected. Fully tested and functional. Comes with a 30-day exchange guarantee - exchange for the same model or receive store credit toward another device (you pay return shipping). All devices include a 90-day warranty." }; const GRADE_TIERS = { new: "New / Like New", a: "Excellent", ab: "Very Good", b: "Good", bc: "Fair", c: "Heavy Wear" }; function descriptionForGrade(grade) { const key = String(grade || "").trim().toLowerCase(); if (GRADE_DESCRIPTIONS[key]) return GRADE_DESCRIPTIONS[key]; return "Devices are fully inspected and tested for functionality prior to shipping. All devices include a 90-day warranty."; } function tierForGrade(grade) { const key = String(grade || "").trim().toLowerCase(); if (GRADE_TIERS[key]) return GRADE_TIERS[key]; return "Certified Pre-Owned"; } const PRODUCT_PHOTOS = {
+/* --- Grade / condition descriptions (per iPhoneStore.io grading chart, effective Aug 2026) --- */ const GRADE_NAMES = { new: "New", a: "Excellent Condition", ab: "Good Condition", b: "Eco Friendly" };
+const GRADE_BLURBS = { new: "Looks and feels brand new", a: "Like new, barely any marks", ab: "Light signs of use", b: "Most wear and tear, lowest price" };
+function gradeKey(g) { return String(g || "").trim().toLowerCase().replace("+", ""); }
+function gradeName(g) { return GRADE_NAMES[gradeKey(g)] || g; }
+const GRADE_TAIL = " Fully tested and functional. 30-day exchange guarantee (you pay return shipping) and a 90-day warranty on every device.";
+const GRADE_DESCRIPTIONS = {
+  new: "No visible wear. Screen and housing free of scratches, scuffs and dents." + GRADE_TAIL,
+  a: "Excellent condition. Nearly flawless, with no scratches visible at arm's length." + GRADE_TAIL,
+  ab: "Good condition. Light wear visible on close inspection, such as fine surface scratches or minor scuffing. No deep scratches on the screen." + GRADE_TAIL,
+  b: "Eco Friendly. Shows the most wear and tear: clearly visible scratches and scuffs, possibly small dings. The lowest price, and it keeps a good phone in use longer." + GRADE_TAIL,
+};
+const GRADE_TIERS = GRADE_NAMES;
+function descriptionForGrade(grade) { const key = String(grade || "").trim().toLowerCase(); if (GRADE_DESCRIPTIONS[key]) return GRADE_DESCRIPTIONS[key]; return "Devices are fully inspected and tested for functionality prior to shipping. All devices include a 90-day warranty."; } function tierForGrade(grade) { const key = String(grade || "").trim().toLowerCase(); if (GRADE_TIERS[key]) return GRADE_TIERS[key]; return "Certified Pre-Owned"; } const PRODUCT_PHOTOS = {
   "34549021aa46e2330d224aebd3bc4e14": "product-photos/iphonestore-product-photos/moto-edge-25.jpg",
   "148af6f720b59f81b86833d25f6879a1": "product-photos/iphonestore-product-photos/google-pixel-10a.jpg",
   "9c76d79b89a89c9dbdeda149663125b7": "product-photos/iphonestore-product-photos/iphone-13.jpg",
@@ -888,7 +934,7 @@ content.querySelectorAll(".cta").forEach((btn) => { btn.addEventListener("click"
 function cardHtml(l) {
 const cleanStorage = l.storage ? String(l.storage).replace(/gb/i, "").trim() : null;
 const fromPrice = money(deviceListPrice(l));
-const priceLabel = (l.price_spread && Number(l.price_spread) > 0) ? "From " + fromPrice : fromPrice;
+const priceLabel = ((l.price_spread && Number(l.price_spread) > 0) || (MODEL_SIBS[l.product_name] || []).length > 1) ? "From " + fromPrice : fromPrice;
 const lowStock = Number(l.quantity_available) <= 2;
 return `
 <div class="card">
@@ -896,7 +942,7 @@ return `
 <span class="badge">${l.product_name}</span>
 </div>
 <div style="width:100%;aspect-ratio:1/1;border-radius:10px;background:linear-gradient(160deg,#e2e8f0,#f8fafc);display:flex;align-items:center;justify-content:center;"><div style="width:32%;height:58%;border-radius:16%;background:linear-gradient(145deg,#334155,#0f172a);box-shadow:0 12px 24px rgba(15,23,42,0.18);"></div></div>
-<div class="meta">${cleanStorage ? cleanStorage + "GB" : "&nbsp;"}</div>
+<div class="meta">${storageMeta(l)}</div>
 <div class="price-row">
 <div class="price">${priceLabel}</div>
 <div class="stock ${lowStock ? "low" : ""}">${lowStock ? `Only ${l.quantity_available} left` : "In stock"}</div>
@@ -975,22 +1021,58 @@ render();
 // ====================== Device options modal ======================
 let optionsListing = null;
 
+const MODEL_SIBS = {};
+const connChoice = {};
+function storageGB(s) { const m = String(s || "").match(/([\d.]+)\s*(tb|gb)?/i); return m ? Number(m[1]) * (/tb/i.test(m[2] || "") ? 1024 : 1) : 0; }
+function storageLabel(s) { const c = String(s || "").replace(/gb/i, "").trim(); if (!c) return ""; return /tb/i.test(c) ? c.toUpperCase() : c + "GB"; }
+function storageMeta(l) { const sibs = MODEL_SIBS[l.product_name] || [l]; const labs = sibs.map(function (x) { return storageLabel(x.storage); }).filter(Boolean); return labs.length ? labs.join(" &middot; ") : "&nbsp;"; }
+function modelReps(list) {
+  const best = {};
+  list.forEach(function (l) { const b = best[l.product_name]; if (!b || deviceListPrice(l) < deviceListPrice(b)) best[l.product_name] = l; });
+  const seen = {};
+  return list.filter(function (l) { if (seen[l.product_name]) return false; seen[l.product_name] = 1; return true; }).map(function (l) { return best[l.product_name]; });
+}
+function optStepHead(n, t) { return '<div style="font-size:15px;font-weight:700;margin:18px 0 8px;color:#1d1d1f;">' + n + '. ' + t + '</div>'; }
+function optTile(attrs, title, sub, active, enabled) {
+  return '<button type="button" ' + attrs + (enabled ? '' : ' disabled') + ' style="display:block;width:100%;text-align:left;margin:0 0 8px;padding:11px 14px;border-radius:12px;font-family:inherit;cursor:' + (enabled ? 'pointer' : 'not-allowed') + ';' + (active ? 'border:2px solid #0071e3;background:#f5faff;' : 'border:1px solid #d2d2d7;background:#fff;') + (enabled ? '' : 'opacity:.45;') + '"><span style="display:block;font-size:14px;font-weight:600;color:#1d1d1f;">' + title + '</span>' + (sub ? '<span style="display:block;font-size:12px;color:#6e6e73;margin-top:2px;">' + sub + '</span>' : '') + '</button>';
+}
+function optPill(attrs, label, active, enabled) {
+  return '<button type="button" ' + attrs + (enabled ? '' : ' disabled') + ' style="margin:0 8px 8px 0;padding:9px 14px;border-radius:10px;font-family:inherit;font-size:13px;font-weight:600;color:#1d1d1f;cursor:' + (enabled ? 'pointer' : 'not-allowed') + ';' + (active ? 'border:2px solid #0071e3;background:#f5faff;' : 'border:1px solid #d2d2d7;background:#fff;') + (enabled ? '' : 'opacity:.45;') + '">' + label + '</button>';
+}
 function renderOptSelectors(l) {
-const variants = l.variants || [];
-const pg = selectedGrade[l.listing_id];
-const pc = selectedCarrier[l.listing_id];
-const pk = selectedColour[l.listing_id];
-const carrierOk = (value) => variants.some((v) => v.carrier === value && (!pg || v.grade === pg));
-const colourOk = (value) => variants.some((v) => v.colour === value && (!pg || v.grade === pg) && (!pc || v.carrier === pc));
-const pill = (kind, value, label, active, enabled) => enabled
-? '<button type="button" data-kind="' + kind + '" data-value="' + String(value).replace(/"/g, "&quot;") + '" style="' + (active ? "border:2px solid #0047ff;background:#eff3ff;color:#0038cc;" : "border:1px solid #e2e8f0;background:#fff;color:#0f172a;") + 'border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600;cursor:pointer;margin:0 6px 6px 0;">' + label + '</button>'
-: '<button type="button" disabled title="Not available for the selected condition" style="border:1px solid #e2e8f0;background:#f8fafc;color:#cbd5e1;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600;cursor:not-allowed;margin:0 6px 6px 0;">' + label + '</button>';
-const group = (labelText, rowHtml) => '<div style="margin-bottom:10px;"><div style="font-size:12px;color:#64748b;margin-bottom:4px;">' + labelText + '</div><div>' + (rowHtml || '<span style="font-size:12px;color:#94a3b8;">Not available</span>') + '</div></div>';
-const gradeRow = (l.grade_options || []).map((g) => pill("grade", g.grade, g.grade + " - " + money(g.price), g.grade === pg, true)).join("");
-const carrierRow = (l.carriers || []).map((c) => pill("carrier", c.carrier, c.carrier, c.carrier === pc, carrierOk(c.carrier))).join("");
-const colourRow = (l.colour_options || []).map((c) => pill("colour", c.colour, c.colour, c.colour === pk, colourOk(c.colour))).join("");
-document.getElementById("optSpecs").innerHTML = group("Condition", gradeRow) + group("Carrier", carrierRow) + group("Colour", colourRow);
-document.getElementById("optSpecs").querySelectorAll("[data-kind]").forEach((btn) => { btn.addEventListener("click", () => selectOptAttr(btn.dataset.kind, btn.dataset.value)); });
+  var variants = l.variants || [];
+  var pg = selectedGrade[l.listing_id], pc = selectedCarrier[l.listing_id], pk = selectedColour[l.listing_id];
+  var colourOk = function (value) { return variants.some(function (v) { return v.colour === value && (!pg || v.grade === pg) && (!pc || v.carrier === pc); }); };
+  var html = optStepHead(1, "Condition");
+  (l.grade_options || []).forEach(function (g) {
+    html += optTile('data-kind="grade" data-value="' + g.grade + '"', gradeName(g.grade), money(g.price) + " &middot; " + (GRADE_BLURBS[gradeKey(g.grade)] || ""), g.grade === pg, true);
+  });
+  html += optStepHead(2, "Colour");
+  html += '<div>' + (l.colour_options || []).map(function (c) { return optPill('data-kind="colour" data-value="' + String(c.colour).replace(/"/g, "&quot;") + '"', c.colour, c.colour === pk, colourOk(c.colour)); }).join("") + '</div>';
+  var sibs = MODEL_SIBS[l.product_name] || [l];
+  html += optStepHead(3, "Storage");
+  html += '<div>' + sibs.map(function (x) { return optPill('data-kind="storage" data-value="' + x.listing_id + '"', (storageLabel(x.storage) || "Standard") + " &middot; from " + money(deviceListPrice(x)), x.listing_id === l.listing_id, true); }).join("") + '</div>';
+  var el = document.getElementById("optSpecs");
+  el.innerHTML = html;
+  el.querySelectorAll("[data-kind]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (btn.disabled) return;
+      if (btn.dataset.kind === "storage") switchStorage(btn.dataset.value); else selectOptAttr(btn.dataset.kind, btn.dataset.value);
+    });
+  });
+}
+function switchStorage(id) {
+  var old = optionsListing;
+  var nl = allListings.find(function (x) { return x.listing_id === id; });
+  if (!nl || !old) return;
+  var vs = nl.variants || [];
+  var g = selectedGrade[old.listing_id], c = selectedCarrier[old.listing_id], k = selectedColour[old.listing_id];
+  if (g && vs.some(function (v) { return v.grade === g; })) selectedGrade[id] = g; else delete selectedGrade[id];
+  if (c && vs.some(function (v) { return v.carrier === c; })) selectedCarrier[id] = c; else delete selectedCarrier[id];
+  if (k && vs.some(function (v) { return v.colour === k; })) selectedColour[id] = k; else delete selectedColour[id];
+  getAddonState(id).protection = getAddonState(old.listing_id).protection;
+  connChoice[id] = connChoice[old.listing_id];
+  openOptions(id);
 }
 function selectOptAttr(kind, value) {
 const l = optionsListing;
@@ -1018,7 +1100,7 @@ updateOptTotal();
 function openOptions(listingId) { const base = allListings.find((l) => l.listing_id === listingId); if (!base) return; const chosen = chosenVariant(base);
 selectedGrade[base.listing_id] = chosen.grade;
 selectedCarrier[base.listing_id] = chosen.carrier;
-selectedColour[base.listing_id] = chosen.colour; const gradeEntry = chosenGrade(base); optionsListing = { ...base, device_catalog_id: chosen.device_catalog_id, quantity_available: chosen.quantity, carrier: chosen.carrier, colour: chosen.colour, condition_grade: gradeEntry.grade, retail_price: chosen.price }; document.getElementById("optSub").textContent = `${optionsListing.product_name} - ${money(deviceListPrice(optionsListing))}`; const cleanStorage = optionsListing.storage ? String(optionsListing.storage).replace(/gb/i, "").trim() : null; const carrierText = chosen.carrier === "Unlocked" ? "Unlocked" : `${chosen.carrier} Locked`; const colourText = chosen.colour === "Standard" ? null : chosen.colour; renderOptSelectors(base); renderServiceAddon(base); updateOptTotal(); const photoSlot = document.getElementById("optPhotoSlot"); if (photoSlot) { const photoUrl = PRODUCT_PHOTOS[base.listing_id]; photoSlot.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#e2e8f0,#f8fafc);"><div style="width:32%;height:58%;border-radius:16%;background:linear-gradient(145deg,#334155,#0f172a);box-shadow:0 12px 24px rgba(15,23,42,0.18);"></div></div>'; } document.getElementById("optDescription").textContent = descriptionForGrade(optionsListing.condition_grade); const defaultBundle = document.querySelector('input[name="bundle"][value="case_screen_charger"]'); if (defaultBundle) defaultBundle.checked = true; document.getElementById("warrantyOptIn").checked = false; document.getElementById("warrantyPriceLabel").textContent = money(warrantyPriceForDevice(optionsListing)); document.getElementById("optionsOverlay").classList.add("open"); } // ==================== Service + protection add-ons ====================
+selectedColour[base.listing_id] = chosen.colour; const gradeEntry = chosenGrade(base); optionsListing = { ...base, device_catalog_id: chosen.device_catalog_id, quantity_available: chosen.quantity, carrier: chosen.carrier, colour: chosen.colour, condition_grade: gradeEntry.grade, retail_price: chosen.price }; document.getElementById("optSub").textContent = `${optionsListing.product_name} - ${money(deviceListPrice(optionsListing))}`; const cleanStorage = optionsListing.storage ? String(optionsListing.storage).replace(/gb/i, "").trim() : null; const carrierText = chosen.carrier === "Unlocked" ? "Unlocked" : `${chosen.carrier} Locked`; const colourText = chosen.colour === "Standard" ? null : chosen.colour; renderOptSelectors(base); renderServiceAddon(base); updateOptTotal(); const photoSlot = document.getElementById("optPhotoSlot"); if (photoSlot) { const photoUrl = PRODUCT_PHOTOS[base.listing_id]; photoSlot.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#e2e8f0,#f8fafc);"><div style="width:32%;height:58%;border-radius:16%;background:linear-gradient(145deg,#334155,#0f172a);box-shadow:0 12px 24px rgba(15,23,42,0.18);"></div></div>'; } document.getElementById("optDescription").textContent = descriptionForGrade(optionsListing.condition_grade); const defaultBundle = document.querySelector('input[name="bundle"][value="none"]'); if (defaultBundle) defaultBundle.checked = true; document.getElementById("warrantyOptIn").checked = false; document.getElementById("warrantyPriceLabel").textContent = money(warrantyPriceForDevice(optionsListing)); document.getElementById("optionsOverlay").classList.add("open"); } // ==================== Service + protection add-ons ====================
 // "Activate with service" is only offered on devices sold Unlocked - locked
 // carrier variants (e.g. Total Wireless) show an explanatory panel instead.
 // No recurring billing integration here: activation/prepaid amounts are
@@ -1033,48 +1115,28 @@ function isUnlockedCarrier(carrier) {
   return !carrier || String(carrier).trim().toLowerCase() === "unlocked";
 }
 function serviceAddonCharges(l) {
-  const chosen = chosenVariant(l);
   const state = getAddonState(l.listing_id);
-  const svcOn = !!state.service && isUnlockedCarrier(chosen.carrier);
+  const choice = connChoice[l.listing_id];
+  const act = { verizon: "Verizon Wireless", verizon_prepaid: "Verizon Prepaid", later: "Unlocked - activate with any carrier later" }[choice] || null;
   const lines = [];
-  if (svcOn) {
-    lines.push({ label: state.prepay4 ? "Service - 4 months prepaid" : "Service - first month", price: state.prepay4 ? 120 : 30 });
-    lines.push({ label: "Activation fee (one-time)", price: 25 });
-    if (state.prepay4) lines.push({ label: "Free bundle promo (Case + Screen Protector + 30W Charging Block, $110 value)", price: 0 });
-  }
-  const prepay = svcOn && !!state.prepay4;
-  if (state.protection) {
-    lines.push({ label: prepay ? "DeviceCare - 4 months prepaid" : "DeviceCare - first month", price: prepay ? 32 : 8 });
-  }
-  if (!lines.length) return { total: 0, lines: [], service: false, protection: false, prepay4: false };
-  const total = round2(lines.reduce((sum, x) => sum + x.price, 0));
-  return { total, lines, service: svcOn, protection: !!state.protection, prepay4: prepay };
+  if (state.protection) lines.push({ label: "DeviceCare - first month", price: 8 });
+  const total = round2(lines.reduce(function (sum, x) { return sum + x.price; }, 0));
+  return { total: total, lines: lines, service: false, protection: !!state.protection, prepay4: false, activation: act };
 }
 function addonSummaryLabel(addon) {
-  if (!addon || (!addon.service && !addon.protection)) return null;
+  if (!addon) return null;
   const parts = [];
-  if (addon.service) parts.push(`Service ON - $30/mo + $25 activation${addon.prepay4 ? " (4-month prepay $120, includes free Case+Screen+30W Charger bundle, $110 value)" : " (billed monthly)"}`);
-  if (addon.protection) parts.push(`DeviceCare ON - $8/mo${addon.prepay4 ? " (4-month prepay $32)" : " (first month charged now)"}`);
-  return parts.join("; ");
+  if (addon.activation) parts.push("Connectivity: " + addon.activation);
+  if (addon.protection) parts.push("DeviceCare ON - $8/mo (first month charged now)");
+  return parts.length ? parts.join("; ") : null;
 }
 function careModuleHtml(l) {
   const state = getAddonState(l.listing_id);
-  const chosen = chosenVariant(l);
-  const prepay = !!state.service && !!state.prepay4 && isUnlockedCarrier(chosen.carrier);
-  return `<div class="addon-module">
-      <div class="addon-header">
-        <div><span class="addon-title">DeviceCare</span><span class="addon-badge">Add to any purchase</span></div>
-        <button type="button" class="addon-toggle${state.protection ? " on" : ""}" id="protectionToggle" aria-pressed="${!!state.protection}"></button>
-      </div>
-      <div class="addon-body" style="display:${state.protection ? "block" : "none"};">
-        <div>$8.00/mo - loss &amp; theft replacement coverage, $0 front screen and back glass repair for accidental damage, plus a bonus digital security suite of your choice.</div>
-        <div class="addon-line"><span>DeviceCare${prepay ? " - 4 months prepaid" : " - first month"}</span><span>${money(prepay ? 32 : 8)}</span></div>
-      </div>
-    </div>`;
+  return '<div class="addon-module"><div class="addon-header"><div><span class="addon-title">DeviceCare</span><span class="addon-badge">Optional</span></div><button type="button" class="addon-toggle' + (state.protection ? " on" : "") + '" id="protectionToggle" aria-pressed="' + (!!state.protection) + '"></button></div><div class="addon-body" style="display:block;"><div>$8.00/mo - loss &amp; theft replacement coverage, $0 front screen and back glass repair for accidental damage, plus a bonus digital security suite of your choice.</div>' + (state.protection ? '<div class="addon-line"><span>DeviceCare - first month</span><span>' + money(8) + '</span></div>' : '') + '</div></div>';
 }
 function bindCare(l) {
   const t = document.getElementById("protectionToggle");
-  if (t) t.addEventListener("click", () => {
+  if (t) t.addEventListener("click", function () {
     const st = getAddonState(l.listing_id);
     st.protection = !st.protection;
     renderServiceAddon(l);
@@ -1082,61 +1144,33 @@ function bindCare(l) {
   });
 }
 function renderServiceAddon(l) {
-  const slot = document.getElementById("serviceAddonSlot");
+  var slot = document.getElementById("serviceAddonSlot");
   if (!slot) return;
-  const chosen = chosenVariant(l);
-  const state = getAddonState(l.listing_id);
-  const unlocked = isUnlockedCarrier(chosen.carrier);
-  if (!unlocked) {
-    const hasUnlockedOption = listingCarriers(l).some((c) => isUnlockedCarrier(c));
-    slot.innerHTML = careModuleHtml(l) + `<div class="addon-locked-panel">Activation service isn't available on locked devices.${hasUnlockedOption ? ' <a id="switchToUnlockedLink" href="#">Switch to unlocked to see plans</a>' : ""}</div>`;
-    const link = document.getElementById("switchToUnlockedLink");
-    if (link) link.addEventListener("click", (e) => {
-      e.preventDefault();
-      // Reset grade/colour too, since the currently-selected grade may not
-      // have an Unlocked variant at all (only a locked-carrier one) - pick
-      // any full variant tuple that is Unlocked so the switch always works.
-      const variants = l.variants || [];
-      const target = variants.find((v) => isUnlockedCarrier(v.carrier));
-      if (target) {
-        selectedGrade[l.listing_id] = target.grade;
-        selectedCarrier[l.listing_id] = target.carrier;
-        selectedColour[l.listing_id] = target.colour;
-        selectOptAttr("carrier", target.carrier);
-      } else {
-        const unlockedValue = listingCarriers(l).find((c) => isUnlockedCarrier(c));
-        if (unlockedValue) selectOptAttr("carrier", unlockedValue);
-      }
-    });
-    bindCare(l);
-    return;
-  }
-  slot.innerHTML = careModuleHtml(l) + `
-    <div class="addon-module">
-      <div class="addon-header">
-        <div><span class="addon-title">Activate with service</span><span class="addon-badge">On America's most reliable 5G network</span></div>
-        <button type="button" class="addon-toggle${state.service ? " on" : ""}" id="serviceToggle" aria-pressed="${state.service}"></button>
-      </div>
-      <div class="addon-body" style="display:${state.service ? "block" : "none"};">
-        <div>Unlimited Talk, Text, Data. Unlimited Hotspot Roaming in Mexico and Canada.</div>
-        <div class="addon-line"><span>Monthly service</span><span>$30.00/mo</span></div>
-        <div class="addon-line"><span>Activation fee (one-time)</span><span>$25.00</span></div>
-        <div class="addon-promo">
-          <label><input type="checkbox" id="servicePrepayToggle" ${state.prepay4 ? "checked" : ""} /><span>Prepay 4 months of service ($120) and get a Case, Screen Protector, and 30W Charging Block - a $110 value, free.</span></label>
-        </div>
-      </div>
-    </div>
-  `;
-  document.getElementById("serviceToggle").addEventListener("click", () => {
-    state.service = !state.service;
-    renderServiceAddon(l);
-    updateOptTotal();
+  var chosen = chosenVariant(l);
+  var variants = l.variants || [];
+  var pg = selectedGrade[l.listing_id];
+  var okCar = function (c) { return variants.some(function (v) { return v.carrier === c && (!pg || v.grade === pg); }); };
+  var choice = connChoice[l.listing_id];
+  if (isUnlockedCarrier(chosen.carrier)) { if (["verizon", "verizon_prepaid", "later"].indexOf(choice) < 0) choice = "later"; } else { choice = chosen.carrier; }
+  connChoice[l.listing_id] = choice;
+  var unl = okCar("Unlocked");
+  var html = optStepHead(4, "Connectivity");
+  html += optTile('data-conn="verizon"', "Verizon Wireless", "Activate on Verizon Wireless", choice === "verizon", unl);
+  html += optTile('data-conn="verizon_prepaid"', "Verizon Prepaid", "Activate on Verizon Prepaid", choice === "verizon_prepaid", unl);
+  html += optTile('data-conn="later"', "Unlocked", "Use any carrier, activate whenever you like", choice === "later", unl);
+  (l.carriers || []).map(function (c) { return c.carrier; }).filter(function (c) { return !isUnlockedCarrier(c); }).forEach(function (c) {
+    var wifi = /wifi/i.test(c);
+    html += optTile('data-conn="carrier:' + c + '"', wifi ? "Wi-Fi only" : c + " (locked)", wifi ? "No cellular. Works on Wi-Fi." : "Works only with " + c, choice === c, okCar(c));
   });
-  const prepayEl = document.getElementById("servicePrepayToggle");
-  if (prepayEl) prepayEl.addEventListener("change", () => {
-    state.prepay4 = prepayEl.checked;
-    renderServiceAddon(l);
-    updateOptTotal();
+  html += optStepHead(5, "DeviceCare") + careModuleHtml(l);
+  slot.innerHTML = html;
+  slot.querySelectorAll("[data-conn]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (btn.disabled) return;
+      var val = btn.dataset.conn;
+      if (val.indexOf("carrier:") === 0) { connChoice[l.listing_id] = val.slice(8); selectOptAttr("carrier", val.slice(8)); }
+      else { connChoice[l.listing_id] = val; selectOptAttr("carrier", "Unlocked"); }
+    });
   });
   bindCare(l);
 }
@@ -1174,7 +1208,7 @@ const warranty = document.getElementById("warrantyOptIn").checked
 ? { label: `12-Month Extended Warranty ($${warrantyPriceForDevice(optionsListing)})`, price: warrantyPriceForDevice(optionsListing) }
 : null;
 const addonCharges = serviceAddonCharges(optionsListing);
-const addon = addonCharges.total > 0 || addonCharges.service ? addonCharges : null;
+const addon = addonCharges.total > 0 || addonCharges.activation || addonCharges.protection ? addonCharges : null;
 cart.push({ kind: "device", listing: optionsListing, bundle, warranty, addon });
 gtag('event', 'add_to_cart', {
 currency: "USD",
@@ -1184,13 +1218,61 @@ items: [{ item_name: optionsListing.product_name }],
 document.getElementById("optionsOverlay").classList.remove("open");
 updateCartBadge();
 render();
-openCart();
+openAccModal();
 });
 document.getElementById("optCancelBtn").addEventListener("click", () => {
 document.getElementById("optionsOverlay").classList.remove("open");
 });
 document.getElementById("optionsOverlay").addEventListener("click", (e) => {
 if (e.target.id === "optionsOverlay") e.target.classList.remove("open");
+});
+
+function openAccModal() { renderAccModal(); document.getElementById("accOverlay").classList.add("open"); }
+function renderAccModal() {
+  var last = null;
+  for (var i = cart.length - 1; i >= 0; i--) { if (cart[i].kind === "device") { last = cart[i]; break; } }
+  var html = "";
+  var box = function (on) { return 'display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;text-align:left;margin:0 0 8px;padding:11px 14px;border-radius:12px;font-family:inherit;cursor:pointer;' + (on ? 'border:2px solid #0071e3;background:#f5faff;' : 'border:1px solid #d2d2d7;background:#fff;'); };
+  if (last) {
+    html += '<div style="font-size:14px;font-weight:700;margin:10px 0 8px;">Protect and power your phone</div>';
+    [["case_screen_charger", 39.99, "Case + screen protector + 20W charger", "Fitted case, tempered glass and a fast-charging block."], ["case_screen", 24.99, "Case + screen protector", "Fitted case and tempered glass."]].forEach(function (b) {
+      var on = !!(last.bundle && last.bundle.label === BUNDLE_LABELS[b[0]]);
+      html += '<button type="button" data-bundle="' + b[0] + '" data-price="' + b[1] + '" style="' + box(on) + '"><span><span style="display:block;font-size:14px;font-weight:600;color:#1d1d1f;">' + b[2] + '</span><span style="display:block;font-size:12px;color:#6e6e73;margin-top:2px;">' + b[3] + '</span></span><span style="font-size:14px;font-weight:600;color:#1d1d1f;white-space:nowrap;">' + (on ? "Added" : money(b[1])) + '</span></button>';
+    });
+  }
+  html += '<div style="font-size:14px;font-weight:700;margin:16px 0 8px;">Services and accessories</div>';
+  ACCESSORY_PRODUCTS.forEach(function (a, idx) {
+    var ex = cart.find(function (e) { return e.kind === "accessory" && e.upc === a.upc; });
+    html += '<button type="button" data-acc-add="' + idx + '" style="' + box(!!ex) + '"><span><span style="display:block;font-size:14px;font-weight:600;color:#1d1d1f;">' + a.name + '</span><span style="display:block;font-size:12px;color:#6e6e73;margin-top:2px;">' + (a.desc || "") + '</span></span><span style="font-size:14px;font-weight:600;color:#1d1d1f;white-space:nowrap;">' + (ex ? "In bag x" + ex.qty : money(a.price)) + '</span></button>';
+  });
+  var list = document.getElementById("accList");
+  list.innerHTML = html;
+  list.querySelectorAll("[data-bundle]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (!last) return;
+      var label = BUNDLE_LABELS[btn.dataset.bundle];
+      if (last.bundle && last.bundle.label === label) last.bundle = null; else last.bundle = { label: label, price: Number(btn.dataset.price) };
+      renderAccModal();
+    });
+  });
+  list.querySelectorAll("[data-acc-add]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var a = ACCESSORY_PRODUCTS[Number(btn.dataset.accAdd)];
+      if (!a) return;
+      var ex = cart.find(function (e) { return e.kind === "accessory" && e.upc === a.upc; });
+      if (ex) ex.qty += 1; else cart.push({ kind: "accessory", upc: a.upc, name: a.name, price: a.price, qty: 1 });
+      gtag('event', 'add_to_cart', { currency: "USD", value: a.price, items: [{ item_name: a.name }] });
+      updateCartBadge();
+      renderAccModal();
+    });
+  });
+}
+document.getElementById("accDoneBtn").addEventListener("click", function () {
+  document.getElementById("accOverlay").classList.remove("open");
+  openCart();
+});
+document.getElementById("accOverlay").addEventListener("click", function (e) {
+  if (e.target.id === "accOverlay") { e.target.classList.remove("open"); render(); }
 });
 
 // ========================= Cart modal =========================
@@ -1234,7 +1316,7 @@ if (e.kind === "device") {
 const l = e.listing;
 const cleanStorage = l.storage ? String(l.storage).replace(/gb/i, "").trim() : null;
 const detail = [
-[cleanStorage ? `${cleanStorage}GB` : null, l.colour, l.carrier, l.condition_grade].filter(Boolean).join(" - "),
+[cleanStorage ? `${cleanStorage}GB` : null, l.colour, l.carrier, gradeName(l.condition_grade)].filter(Boolean).join(" - "),
 e.bundle ? e.bundle.label : null,
 e.warranty ? e.warranty.label : null,
 e.addon ? addonSummaryLabel(e.addon) : null,
