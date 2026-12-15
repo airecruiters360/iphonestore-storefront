@@ -430,14 +430,41 @@ footer a { color: var(--ink-soft); }
 .wholesale-inner .btn-primary { flex:none; padding:12px 22px; }
 .pay-mode-btn[data-mode="full"]{display:none}
 #optionsOverlay{background:#fff;padding:0;align-items:flex-start;overflow-y:auto;z-index:90}
-#optionsOverlay .modal{max-width:1100px;width:100%;max-height:none;overflow:visible;border-radius:0;padding:20px 28px 120px;display:grid;grid-template-columns:5fr 6fr;gap:0 56px;margin:0 auto}
-.op-top{grid-column:1/-1;margin-bottom:14px}
-.op-top button{background:none;border:none;color:#0066cc;font-size:15px;cursor:pointer;font-family:inherit;padding:6px 0}
-.op-left{position:sticky;top:24px;align-self:start}
-#optionsOverlay #optPhotoSlot{max-height:none;aspect-ratio:1/1;border-radius:20px}
-#optionsOverlay h2{font-size:34px;letter-spacing:-.02em;margin:18px 0 4px}
-#optionsOverlay p.sub{font-size:20px;color:#1d1d1f;font-weight:600}
-@media(max-width:820px){#optionsOverlay .modal{display:block;padding:14px 16px 120px}.op-left{position:static}#optionsOverlay #optPhotoSlot{max-height:240px}}
+#optionsOverlay .modal{max-width:1180px;width:100%;max-height:none;overflow:visible;border-radius:0;padding:0 32px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 72px;margin:0 auto;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif}
+.op-top{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid #e8e8ed;margin-bottom:36px}
+.op-top button{background:none;border:none;color:#0066cc;font-size:15px;cursor:pointer;font-family:inherit;padding:4px 0}
+.op-left{position:sticky;top:28px;align-self:start}
+#optionsOverlay #optPhotoSlot{background:#f5f5f7!important;border-radius:28px!important;max-height:none!important;aspect-ratio:1/1;width:100%;margin:0}
+#optionsOverlay #optTitle{font-size:44px;font-weight:600;letter-spacing:-.03em;line-height:1.05;margin:28px 0 6px;color:#1d1d1f}
+#optionsOverlay p.sub{font-size:21px;font-weight:500;color:#6e6e73;margin:0}
+.op-kicker{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#86868b;margin:44px 0 6px}
+#optSpecs>.op-kicker:first-child{margin-top:0}
+.op-h{font-size:26px;font-weight:600;letter-spacing:-.02em;color:#1d1d1f;margin:0 0 16px}
+.op-card{display:flex;justify-content:space-between;align-items:center;gap:18px;width:100%;text-align:left;margin:0 0 12px;padding:18px 20px;border-radius:16px;border:1px solid #d2d2d7;background:#fff;font-family:inherit;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.op-card:hover:not([disabled]){border-color:#86868b}
+.op-card.sel{border:2px solid #0071e3;padding:17px 19px;box-shadow:0 0 0 4px rgba(0,113,227,.12)}
+.op-card[disabled]{opacity:.4;cursor:not-allowed}
+.op-card .t{display:block;font-size:17px;font-weight:600;color:#1d1d1f}
+.op-card .s{display:block;font-size:14px;color:#6e6e73;margin-top:4px;line-height:1.4}
+.op-card .p{font-size:15px;font-weight:500;color:#1d1d1f;white-space:nowrap}
+.op-chips{display:flex;flex-wrap:wrap;gap:12px}
+.op-chip{padding:13px 22px;border-radius:14px;border:1px solid #d2d2d7;background:#fff;font-family:inherit;cursor:pointer;text-align:center;transition:border-color .15s,box-shadow .15s}
+.op-chip:hover:not([disabled]){border-color:#86868b}
+.op-chip.sel{border:2px solid #0071e3;padding:12px 21px;box-shadow:0 0 0 4px rgba(0,113,227,.12)}
+.op-chip[disabled]{opacity:.4;cursor:not-allowed}
+.op-chip .t{display:block;font-size:16px;font-weight:600;color:#1d1d1f}
+.op-chip .s{display:block;font-size:12px;color:#6e6e73;margin-top:2px}
+.op-note{font-size:14px;line-height:1.5;color:#6e6e73;margin:6px 0 0}
+.op-foot{position:sticky;bottom:0;background:rgba(255,255,255,.94);backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px);margin-top:48px;padding:18px 0 20px;border-top:1px solid #e8e8ed}
+.op-total{display:flex;justify-content:space-between;align-items:baseline}
+.op-total-l{font-size:15px;color:#6e6e73}
+#optTotalLabel{font-size:28px;font-weight:600;letter-spacing:-.02em;color:#1d1d1f}
+#optMissing{font-size:13px;color:#b45309;margin:6px 0 0;min-height:18px}
+.op-actions{margin-top:10px}
+#optCancelBtn{display:none}
+#optAddBtn{width:100%;padding:16px;border-radius:980px;background:#0071e3;color:#fff;font-size:17px;font-weight:600;border:none;font-family:inherit}
+#optAddBtn:not([disabled]):hover{background:#0077ed}
+@media(max-width:820px){#optionsOverlay .modal{display:block;padding:0 18px 30px}.op-left{position:static}#optionsOverlay #optPhotoSlot{aspect-ratio:4/3;margin-top:0}#optionsOverlay #optTitle{font-size:34px;margin-top:20px}.op-kicker{margin-top:34px}.op-top{margin-bottom:22px}}
 </style>
 </head>
 <body>
@@ -493,15 +520,15 @@ footer a { color: var(--ink-soft); }
 <!-- Device options modal: pick bundle/warranty, then add to cart -->
 <div class="modal-overlay" id="optionsOverlay">
 <div class="modal" id="optPage">
-<div class="op-top"><button type="button" id="optBackBtn">&lsaquo; Back to shop</button></div>
+<div class="op-top"><button type="button" id="optBackBtn">&lsaquo; Back to shop</button><button type="button" id="optBagBtn">Bag (0)</button></div>
 <div class="op-left">
 <div id="optPhotoSlot" style="width:100%;aspect-ratio:1/1;max-height:180px;background:#f1f5f9;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px;margin-bottom:12px;overflow:hidden;">Photo coming soon</div>
 <h2 id="optTitle">Build your phone</h2>
 <p class="sub" id="optSub"></p>
 </div>
 <div class="op-right">
-<div class="modal-specs" id="optSpecs"></div>
-<p class="modal-desc" id="optDescription"></p>
+<div id="optSpecs"></div>
+<p id="optDescription" style="display:none;"></p>
 
 <div class="bundles" style="display:none;">
 <label class="bundle-option">
@@ -535,15 +562,10 @@ footer a { color: var(--ink-soft); }
 <input type="checkbox" id="warrantyOptIn" style="display:none;" />
 <span id="warrantyPriceLabel" style="display:none;">$0.00</span>
 
-<div style="display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #e2e8f0;padding-top:12px;margin-top:4px;">
-<span style="font-size:13px;color:#64748b;">Total</span>
-<span style="font-size:20px;font-weight:700;" id="optTotalLabel">$0.00</span>
-</div>
-
-<div id="optMissing" style="font-size:13px;color:#b45309;margin:10px 0 0;min-height:18px;"></div>
-<div class="modal-actions">
-<button class="btn-secondary" id="optCancelBtn">Cancel</button>
-<button class="btn-primary" id="optAddBtn">Add to bag</button>
+<div class="op-foot">
+<div class="op-total"><span class="op-total-l">Total</span><span id="optTotalLabel">$0.00</span></div>
+<div id="optMissing"></div>
+<div class="op-actions"><button class="btn-secondary" id="optCancelBtn">Cancel</button><button class="btn-primary" id="optAddBtn">Add to bag</button></div>
 </div>
 </div>
 </div>
@@ -1054,12 +1076,13 @@ function modelReps(list) {
   const seen = {};
   return list.filter(function (l) { if (seen[l.product_name]) return false; seen[l.product_name] = 1; return true; }).map(function (l) { return best[l.product_name]; });
 }
-function optStepHead(n, t) { return '<div style="font-size:15px;font-weight:700;margin:18px 0 8px;color:#1d1d1f;">' + n + '. ' + t + '</div>'; }
-function optTile(attrs, title, sub, active, enabled) {
-  return '<button type="button" ' + attrs + (enabled ? '' : ' disabled') + ' style="display:block;width:100%;text-align:left;margin:0 0 8px;padding:11px 14px;border-radius:12px;font-family:inherit;cursor:' + (enabled ? 'pointer' : 'not-allowed') + ';' + (active ? 'border:2px solid #0071e3;background:#f5faff;' : 'border:1px solid #d2d2d7;background:#fff;') + (enabled ? '' : 'opacity:.45;') + '"><span style="display:block;font-size:14px;font-weight:600;color:#1d1d1f;">' + title + '</span>' + (sub ? '<span style="display:block;font-size:12px;color:#6e6e73;margin-top:2px;">' + sub + '</span>' : '') + '</button>';
+var OP_HEADS = { 1: "How new do you want it?", 2: "Pick a colour.", 3: "How much storage?", 4: "How will you connect?", 5: "Add DeviceCare." };
+function optStepHead(n, t) { return '<div class="op-kicker">Step ' + n + ' &middot; ' + t + '</div><div class="op-h">' + (OP_HEADS[n] || t) + '</div>'; }
+function optTile(attrs, title, sub, active, enabled, price) {
+  return '<button type="button" ' + attrs + (enabled ? '' : ' disabled') + ' class="op-card' + (active ? ' sel' : '') + '"><span><span class="t">' + title + '</span>' + (sub ? '<span class="s">' + sub + '</span>' : '') + '</span>' + (price ? '<span class="p">' + price + '</span>' : '') + '</button>';
 }
-function optPill(attrs, label, active, enabled) {
-  return '<button type="button" ' + attrs + (enabled ? '' : ' disabled') + ' style="margin:0 8px 8px 0;padding:9px 14px;border-radius:10px;font-family:inherit;font-size:13px;font-weight:600;color:#1d1d1f;cursor:' + (enabled ? 'pointer' : 'not-allowed') + ';' + (active ? 'border:2px solid #0071e3;background:#f5faff;' : 'border:1px solid #d2d2d7;background:#fff;') + (enabled ? '' : 'opacity:.45;') + '">' + label + '</button>';
+function optPill(attrs, label, active, enabled, sub) {
+  return '<button type="button" ' + attrs + (enabled ? '' : ' disabled') + ' class="op-chip' + (active ? ' sel' : '') + '"><span class="t">' + label + '</span>' + (sub ? '<span class="s">' + sub + '</span>' : '') + '</button>';
 }
 function renderOptSelectors(l) {
   var variants = l.variants || [];
@@ -1067,13 +1090,16 @@ function renderOptSelectors(l) {
   var colourOk = function (value) { return variants.some(function (v) { return v.colour === value && (!pg || v.grade === pg) && (!pc || v.carrier === pc); }); };
   var html = optStepHead(1, "Condition");
   (l.grade_options || []).forEach(function (g) {
-    html += optTile('data-kind="grade" data-value="' + g.grade + '"', gradeName(g.grade), money(g.price) + " &middot; " + (GRADE_BLURBS[gradeKey(g.grade)] || ""), g.grade === pg, true);
+    var gp = variants.filter(function (x) { return x.grade === g.grade && (!pc || x.carrier === pc); }).map(function (x) { return Number(x.price); });
+    var gpx = gp.length ? Math.min.apply(null, gp) : g.price;
+    html += optTile('data-kind="grade" data-value="' + g.grade + '"', gradeName(g.grade), GRADE_BLURBS[gradeKey(g.grade)] || "", g.grade === pg, true, money(gpx));
   });
+  if (pg) html += '<div class="op-note">' + descriptionForGrade(pg) + '</div>';
   html += optStepHead(2, "Colour");
-  html += '<div>' + (l.colour_options || []).map(function (c) { return optPill('data-kind="colour" data-value="' + String(c.colour).replace(/"/g, "&quot;") + '"', c.colour, c.colour === pk, colourOk(c.colour)); }).join("") + '</div>';
+  html += '<div class="op-chips">' + (l.colour_options || []).map(function (c) { return optPill('data-kind="colour" data-value="' + String(c.colour).replace(/"/g, "&quot;") + '"', c.colour, c.colour === pk, colourOk(c.colour)); }).join("") + '</div>';
   var sibs = MODEL_SIBS[l.product_name] || [l];
   html += optStepHead(3, "Storage");
-  html += '<div>' + sibs.map(function (x) { return optPill('data-kind="storage" data-value="' + x.listing_id + '"', (storageLabel(x.storage) || "Standard") + " &middot; from " + money(deviceListPrice(x)), storageChosen && x.listing_id === l.listing_id, true); }).join("") + '</div>';
+  html += '<div class="op-chips">' + sibs.map(function (x) { return optPill('data-kind="storage" data-value="' + x.listing_id + '"', storageLabel(x.storage) || "Standard", storageChosen && x.listing_id === l.listing_id, true, "From " + money(deviceListPrice(x))); }).join("") + '</div>';
   var el = document.getElementById("optSpecs");
   el.innerHTML = html;
   el.querySelectorAll("[data-kind]").forEach(function (btn) {
@@ -1131,6 +1157,7 @@ function refreshOptPage() {
   l.retail_price = chosen.price;
   const ready = !!(selectedGrade[id] && selectedColour[id]);
   document.getElementById("optTitle").textContent = l.product_name;
+  var bb = document.getElementById("optBagBtn"); if (bb) bb.textContent = "Bag (" + cartUnitCount() + ")";
   document.getElementById("optSub").textContent = ready ? money(deviceListPrice(l)) : "From " + money(l.fromPrice);
   document.getElementById("optDescription").textContent = selectedGrade[id] ? descriptionForGrade(selectedGrade[id]) : "Choose a condition to see what to expect.";
   renderOptSelectors(l);
@@ -1182,7 +1209,7 @@ function openOptions(listingId, keep, noPush) {
     if (noBundle) noBundle.checked = true;
   }
   const photoSlot = document.getElementById("optPhotoSlot");
-  if (photoSlot) photoSlot.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#e2e8f0,#f8fafc);"><div style="width:32%;height:58%;border-radius:16%;background:linear-gradient(145deg,#334155,#0f172a);box-shadow:0 12px 24px rgba(15,23,42,0.18);"></div></div>';
+  if (photoSlot) photoSlot.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;"><div style="width:36%;height:68%;border-radius:18%;background:linear-gradient(150deg,#3a3a3c,#0a0a0b);box-shadow:0 30px 50px -18px rgba(0,0,0,.45),inset 0 0 0 2px rgba(255,255,255,.08);"></div></div>';
   refreshOptPage();
   const ov = document.getElementById("optionsOverlay");
   ov.classList.add("open");
@@ -1245,10 +1272,10 @@ function renderDcPlans() {
   var plans = dcPlansFor(optionsListing);
   if (dcPlan && !plans.some(function (p) { return p.price === dcPlan.price; })) dcPlan = null;
   var html = optStepHead(5, "DeviceCare");
-  html += '<div style="font-size:12px;color:#6e6e73;margin:-4px 0 8px;">1-year coverage with every DeviceCare benefit included.</div>';
+  html += '<div class="op-note" style="margin-top:0;">1-year coverage with every DeviceCare benefit included.</div>';
   html += optTile('data-dc="none"', "No DeviceCare", "", dcDecided && !dcPlan, true);
   plans.forEach(function (p) {
-    html += optTile('data-dc="' + p.price + '"', "DeviceCare 1YR - " + money(p.price), p.claims, !!dcPlan && dcPlan.price === p.price, true);
+    html += optTile('data-dc="' + p.price + '"', "DeviceCare 1YR", p.claims, !!dcPlan && dcPlan.price === p.price, true, money(p.price));
   });
   slot.innerHTML = html;
   slot.querySelectorAll("[data-dc]").forEach(function (btn) {
@@ -1338,6 +1365,7 @@ openAccModal();
 });
 document.getElementById("optCancelBtn").addEventListener("click", () => { closeOptionsPage(); });
 document.getElementById("optBackBtn").addEventListener("click", () => { closeOptionsPage(); });
+document.getElementById("optBagBtn").addEventListener("click", () => { openCart(); });
 
 
 function openAccModal() { renderAccModal(); document.getElementById("accOverlay").classList.add("open"); }
