@@ -779,7 +779,7 @@ allListings = (data || []).filter((l) => FEATURED.includes(String(l.product_name
 var GRADE_MAP = { "NEW": "NEW", "A+": "A", "A": "A", "AB": "AB", "B": "B" };
 var GRADE_ORDER = ["NEW", "A", "AB", "B"];
 allListings = allListings.map(function (l) {
-  var variants = (l.variants || []).filter(function (v) { return GRADE_MAP[String(v.grade).trim().toUpperCase()]; }).map(function (v) { return Object.assign({}, v, { grade: GRADE_MAP[String(v.grade).trim().toUpperCase()] }); });
+  var variants = (l.variants || []).filter(function (v) { return GRADE_MAP[String(v.grade).trim().toUpperCase()] && isUnlockedCarrier(v.carrier); }).map(function (v) { return Object.assign({}, v, { grade: GRADE_MAP[String(v.grade).trim().toUpperCase()] }); });
   if (!variants.length) return null;
   variants.sort(function (a, b) { return (GRADE_ORDER.indexOf(a.grade) - GRADE_ORDER.indexOf(b.grade)) || (Number(a.price) - Number(b.price)); });
   var grade_options = GRADE_ORDER.filter(function (g) { return variants.some(function (v) { return v.grade === g; }); }).map(function (g) {
