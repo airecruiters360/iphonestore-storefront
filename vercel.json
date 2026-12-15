@@ -1,0 +1,9 @@
+{
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "(www\\.)?dmretailgroup\\.com" }],
+      "destination": "/dealer.html"
+    }
+  ]
+}
