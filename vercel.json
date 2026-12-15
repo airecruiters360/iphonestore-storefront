@@ -1,9 +1,6 @@
 {
-  "rewrites": [
-    {
-      "source": "/",
-      "has": [{ "type": "host", "value": "(www\\.)?dmretailgroup\\.com" }],
-      "destination": "/dealer.html"
-    }
+  "routes": [
+    { "src": "/", "has": [{ "type": "host", "value": "(www\\.)?dmretailgroup\\.com" }], "dest": "/dealer.html" },
+    { "handle": "filesystem" }
   ]
 }
