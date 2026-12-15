@@ -429,6 +429,15 @@ footer a { color: var(--ink-soft); }
 .wholesale-inner p { font-size:13px; color:var(--ink-soft); margin:0; }
 .wholesale-inner .btn-primary { flex:none; padding:12px 22px; }
 .pay-mode-btn[data-mode="full"]{display:none}
+#optionsOverlay{background:#fff;padding:0;align-items:flex-start;overflow-y:auto;z-index:90}
+#optionsOverlay .modal{max-width:1100px;width:100%;max-height:none;overflow:visible;border-radius:0;padding:20px 28px 120px;display:grid;grid-template-columns:5fr 6fr;gap:0 56px;margin:0 auto}
+.op-top{grid-column:1/-1;margin-bottom:14px}
+.op-top button{background:none;border:none;color:#0066cc;font-size:15px;cursor:pointer;font-family:inherit;padding:6px 0}
+.op-left{position:sticky;top:24px;align-self:start}
+#optionsOverlay #optPhotoSlot{max-height:none;aspect-ratio:1/1;border-radius:20px}
+#optionsOverlay h2{font-size:34px;letter-spacing:-.02em;margin:18px 0 4px}
+#optionsOverlay p.sub{font-size:20px;color:#1d1d1f;font-weight:600}
+@media(max-width:820px){#optionsOverlay .modal{display:block;padding:14px 16px 120px}.op-left{position:static}#optionsOverlay #optPhotoSlot{max-height:240px}}
 </style>
 </head>
 <body>
@@ -483,10 +492,14 @@ footer a { color: var(--ink-soft); }
 
 <!-- Device options modal: pick bundle/warranty, then add to cart -->
 <div class="modal-overlay" id="optionsOverlay">
-<div class="modal">
+<div class="modal" id="optPage">
+<div class="op-top"><button type="button" id="optBackBtn">&lsaquo; Back to shop</button></div>
+<div class="op-left">
 <div id="optPhotoSlot" style="width:100%;aspect-ratio:1/1;max-height:180px;background:#f1f5f9;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px;margin-bottom:12px;overflow:hidden;">Photo coming soon</div>
-<h2>Build your phone</h2>
+<h2 id="optTitle">Build your phone</h2>
 <p class="sub" id="optSub"></p>
+</div>
+<div class="op-right">
 <div class="modal-specs" id="optSpecs"></div>
 <p class="modal-desc" id="optDescription"></p>
 
@@ -527,9 +540,11 @@ footer a { color: var(--ink-soft); }
 <span style="font-size:20px;font-weight:700;" id="optTotalLabel">$0.00</span>
 </div>
 
+<div id="optMissing" style="font-size:13px;color:#b45309;margin:10px 0 0;min-height:18px;"></div>
 <div class="modal-actions">
 <button class="btn-secondary" id="optCancelBtn">Cancel</button>
 <button class="btn-primary" id="optAddBtn">Add to bag</button>
+</div>
 </div>
 </div>
 </div>
@@ -800,6 +815,8 @@ Object.keys(MODEL_SIBS).forEach(function (k) { MODEL_SIBS[k].sort(function (a, b
 buildCarrierFilter();
 render();
 renderAccessories();
+var dh = location.hash.match(/^#device-(.+)$/);
+if (dh) { var did = decodeURIComponent(dh[1]); setTimeout(function () { openOptions(did, false, true); }, 0); }
 const qb = new URLSearchParams(location.search).get("brand");
 if (qb) { document.getElementById("manufacturerFilter").value = qb; applyFilters(); }
 }
@@ -1056,7 +1073,7 @@ function renderOptSelectors(l) {
   html += '<div>' + (l.colour_options || []).map(function (c) { return optPill('data-kind="colour" data-value="' + String(c.colour).replace(/"/g, "&quot;") + '"', c.colour, c.colour === pk, colourOk(c.colour)); }).join("") + '</div>';
   var sibs = MODEL_SIBS[l.product_name] || [l];
   html += optStepHead(3, "Storage");
-  html += '<div>' + sibs.map(function (x) { return optPill('data-kind="storage" data-value="' + x.listing_id + '"', (storageLabel(x.storage) || "Standard") + " &middot; from " + money(deviceListPrice(x)), x.listing_id === l.listing_id, true); }).join("") + '</div>';
+  html += '<div>' + sibs.map(function (x) { return optPill('data-kind="storage" data-value="' + x.listing_id + '"', (storageLabel(x.storage) || "Standard") + " &middot; from " + money(deviceListPrice(x)), storageChosen && x.listing_id === l.listing_id, true); }).join("") + '</div>';
   var el = document.getElementById("optSpecs");
   el.innerHTML = html;
   el.querySelectorAll("[data-kind]").forEach(function (btn) {
@@ -1078,40 +1095,104 @@ function switchStorage(id) {
   if (k && vs.some(function (v) { return v.colour === k; })) selectedColour[id] = k; else delete selectedColour[id];
   getAddonState(id).protection = getAddonState(old.listing_id).protection;
   connChoice[id] = connChoice[old.listing_id];
-  openOptions(id);
-  dcPlan = keepPlan;
+  storageChosen = true;
+  openOptions(id, true);
+}
+let dcDecided = false;
+let storageChosen = false;
+function missingOpts() {
+  const l = optionsListing, id = l.listing_id, m = [];
+  if (!selectedGrade[id]) m.push("condition");
+  if (!selectedColour[id]) m.push("colour");
+  if (!storageChosen) m.push("storage");
+  if (!connChoice[id]) m.push("connectivity");
+  if (!dcDecided) m.push("DeviceCare");
+  return m;
+}
+function updateAddState() {
+  if (!optionsListing) return;
+  const m = missingOpts();
+  const b = document.getElementById("optAddBtn");
+  b.disabled = m.length > 0;
+  b.style.opacity = m.length ? "0.45" : "1";
+  b.style.cursor = m.length ? "not-allowed" : "pointer";
+  document.getElementById("optMissing").textContent = m.length ? "Still to choose: " + m.join(", ") + "." : "";
+}
+function refreshOptPage() {
+  const l = optionsListing;
+  if (!l) return;
+  const id = l.listing_id;
+  const chosen = chosenVariant(l);
+  l.device_catalog_id = chosen.device_catalog_id;
+  l.quantity_available = chosen.quantity;
+  l.condition_grade = chosen.grade;
+  l.carrier = chosen.carrier;
+  l.colour = chosen.colour;
+  l.retail_price = chosen.price;
+  const ready = !!(selectedGrade[id] && selectedColour[id]);
+  document.getElementById("optTitle").textContent = l.product_name;
+  document.getElementById("optSub").textContent = ready ? money(deviceListPrice(l)) : "From " + money(l.fromPrice);
+  document.getElementById("optDescription").textContent = selectedGrade[id] ? descriptionForGrade(selectedGrade[id]) : "Choose a condition to see what to expect.";
+  renderOptSelectors(l);
+  renderServiceAddon(l);
   renderDcPlans();
   updateOptTotal();
+  if (!ready) document.getElementById("optTotalLabel").textContent = "Choose options";
+  updateAddState();
 }
 function selectOptAttr(kind, value) {
-const l = optionsListing;
-if (kind === "grade") selectedGrade[l.listing_id] = value;
-if (kind === "carrier") selectedCarrier[l.listing_id] = value;
-if (kind === "colour") selectedColour[l.listing_id] = value;
-const chosen = chosenVariant(l);
-selectedGrade[l.listing_id] = chosen.grade;
-selectedCarrier[l.listing_id] = chosen.carrier;
-selectedColour[l.listing_id] = chosen.colour;
-optionsListing.device_catalog_id = chosen.device_catalog_id;
-optionsListing.quantity_available = chosen.quantity;
-optionsListing.condition_grade = chosen.grade;
-optionsListing.carrier = chosen.carrier;
-optionsListing.colour = chosen.colour;
-optionsListing.retail_price = chosen.price;
-document.getElementById("optSub").textContent = l.product_name + " - " + money(deviceListPrice({ retail_price: chosen.price }));
-document.getElementById("optDescription").textContent = descriptionForGrade(chosen.grade);
-const wLabel = document.getElementById("warrantyPriceLabel");
-if (wLabel) wLabel.textContent = money(warrantyPriceForDevice({ retail_price: chosen.price }));
-renderOptSelectors(l);
-renderServiceAddon(l);
-renderDcPlans();
-updateOptTotal();
+  const l = optionsListing;
+  const id = l.listing_id;
+  if (kind === "grade") selectedGrade[id] = value;
+  if (kind === "carrier") selectedCarrier[id] = value;
+  if (kind === "colour") selectedColour[id] = value;
+  const vs = l.variants || [];
+  const ok = function () { return vs.some(function (v) { return (!selectedGrade[id] || v.grade === selectedGrade[id]) && (!selectedCarrier[id] || v.carrier === selectedCarrier[id]) && (!selectedColour[id] || v.colour === selectedColour[id]); }); };
+  ["grade", "carrier", "colour"].filter(function (k) { return k !== kind; }).forEach(function (k) {
+    if (!ok()) { if (k === "grade") delete selectedGrade[id]; if (k === "carrier") delete selectedCarrier[id]; if (k === "colour") delete selectedColour[id]; }
+  });
+  refreshOptPage();
 }
-function openOptions(listingId) { dcPlan = null; const base = allListings.find((l) => l.listing_id === listingId); if (!base) return; const chosen = chosenVariant(base);
-selectedGrade[base.listing_id] = chosen.grade;
-selectedCarrier[base.listing_id] = chosen.carrier;
-selectedColour[base.listing_id] = chosen.colour; const gradeEntry = chosenGrade(base); optionsListing = { ...base, device_catalog_id: chosen.device_catalog_id, quantity_available: chosen.quantity, carrier: chosen.carrier, colour: chosen.colour, condition_grade: gradeEntry.grade, retail_price: chosen.price }; document.getElementById("optSub").textContent = `${optionsListing.product_name} - ${money(deviceListPrice(optionsListing))}`; const cleanStorage = optionsListing.storage ? String(optionsListing.storage).replace(/gb/i, "").trim() : null; const carrierText = chosen.carrier === "Unlocked" ? "Unlocked" : `${chosen.carrier} Locked`; const colourText = chosen.colour === "Standard" ? null : chosen.colour; renderOptSelectors(base); renderServiceAddon(base); updateOptTotal(); const photoSlot = document.getElementById("optPhotoSlot"); if (photoSlot) { const photoUrl = PRODUCT_PHOTOS[base.listing_id]; photoSlot.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#e2e8f0,#f8fafc);"><div style="width:32%;height:58%;border-radius:16%;background:linear-gradient(145deg,#334155,#0f172a);box-shadow:0 12px 24px rgba(15,23,42,0.18);"></div></div>'; } document.getElementById("optDescription").textContent = descriptionForGrade(optionsListing.condition_grade); const defaultBundle = document.querySelector('input[name="bundle"][value="none"]'); if (defaultBundle) defaultBundle.checked = true; document.getElementById("warrantyOptIn").checked = false; document.getElementById("warrantyPriceLabel").textContent = money(warrantyPriceForDevice(optionsListing)); renderDcPlans();
-document.getElementById("optionsOverlay").classList.add("open"); } // ==================== Service + protection add-ons ====================
+function closeOptionsPage(replace) {
+  document.getElementById("optionsOverlay").classList.remove("open");
+  document.body.style.overflow = "";
+  if (/^#device-/.test(location.hash)) {
+    if (!replace && history.state && history.state.dev) history.back();
+    else history.replaceState(null, "", location.pathname + location.search);
+  }
+}
+window.addEventListener("popstate", function () {
+  if (!/^#device-/.test(location.hash)) { document.getElementById("optionsOverlay").classList.remove("open"); document.body.style.overflow = ""; }
+});
+function openOptions(listingId, keep, noPush) {
+  const base = allListings.find(function (l) { return l.listing_id === listingId; });
+  if (!base) return;
+  const sibs = MODEL_SIBS[base.product_name] || [base];
+  if (!keep) {
+    dcPlan = null; dcDecided = false;
+    delete selectedGrade[listingId]; delete selectedCarrier[listingId]; delete selectedColour[listingId]; delete connChoice[listingId];
+    storageChosen = sibs.length <= 1;
+  }
+  optionsListing = Object.assign({}, base, { fromPrice: Math.min.apply(null, sibs.map(function (x) { return deviceListPrice(x); })) });
+  if (!keep) {
+    if ((base.grade_options || []).length === 1) selectedGrade[listingId] = base.grade_options[0].grade;
+    if ((base.colour_options || []).length === 1) selectedColour[listingId] = base.colour_options[0].colour;
+    document.getElementById("warrantyOptIn").checked = false;
+    const noBundle = document.querySelector('input[name="bundle"][value="none"]');
+    if (noBundle) noBundle.checked = true;
+  }
+  const photoSlot = document.getElementById("optPhotoSlot");
+  if (photoSlot) photoSlot.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#e2e8f0,#f8fafc);"><div style="width:32%;height:58%;border-radius:16%;background:linear-gradient(145deg,#334155,#0f172a);box-shadow:0 12px 24px rgba(15,23,42,0.18);"></div></div>';
+  refreshOptPage();
+  const ov = document.getElementById("optionsOverlay");
+  ov.classList.add("open");
+  document.body.style.overflow = "hidden";
+  if (!keep) {
+    ov.scrollTop = 0;
+    if (!noPush) history.pushState({ dev: listingId }, "", "#device-" + encodeURIComponent(listingId));
+  }
+}
+// ==================== Service + protection add-ons ====================
 // "Activate with service" is only offered on devices sold Unlocked - locked
 // carrier variants (e.g. Total Wireless) show an explanatory panel instead.
 // No recurring billing integration here: activation/prepaid amounts are
@@ -1165,7 +1246,7 @@ function renderDcPlans() {
   if (dcPlan && !plans.some(function (p) { return p.price === dcPlan.price; })) dcPlan = null;
   var html = optStepHead(5, "DeviceCare");
   html += '<div style="font-size:12px;color:#6e6e73;margin:-4px 0 8px;">1-year coverage with every DeviceCare benefit included.</div>';
-  html += optTile('data-dc="none"', "No DeviceCare", "", !dcPlan, true);
+  html += optTile('data-dc="none"', "No DeviceCare", "", dcDecided && !dcPlan, true);
   plans.forEach(function (p) {
     html += optTile('data-dc="' + p.price + '"', "DeviceCare 1YR - " + money(p.price), p.claims, !!dcPlan && dcPlan.price === p.price, true);
   });
@@ -1173,10 +1254,12 @@ function renderDcPlans() {
   slot.querySelectorAll("[data-dc]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var val = btn.dataset.dc;
+      dcDecided = true;
       if (val === "none") dcPlan = null;
       else { var p = DC_PLANS.find(function (x) { return String(x.price) === val; }); dcPlan = { label: "DeviceCare 1YR - " + p.claims + " (" + money(p.price) + ")", price: p.price }; }
       renderDcPlans();
       updateOptTotal();
+      updateAddState();
     });
   });
 }
@@ -1188,8 +1271,6 @@ function renderServiceAddon(l) {
   var pg = selectedGrade[l.listing_id];
   var okCar = function (c) { return variants.some(function (v) { return v.carrier === c && (!pg || v.grade === pg); }); };
   var choice = connChoice[l.listing_id];
-  if (isUnlockedCarrier(chosen.carrier)) { if (["verizon", "verizon_prepaid", "later"].indexOf(choice) < 0) choice = "later"; } else { choice = chosen.carrier; }
-  connChoice[l.listing_id] = choice;
   var unl = okCar("Unlocked");
   var html = optStepHead(4, "Connectivity");
   html += optTile('data-conn="verizon"', "Verizon Wireless", "Activate on Verizon Wireless", choice === "verizon", unl);
@@ -1235,6 +1316,7 @@ if (document.getElementById("warrantyOptIn")) document.getElementById("warrantyO
 
 document.getElementById("optAddBtn").addEventListener("click", () => {
 if (!optionsListing) return;
+if (missingOpts().length) return;
 const bundleInput = document.querySelector('input[name="bundle"]:checked');
 const bundleValue = bundleInput ? bundleInput.value : "none";
 const bundle = BUNDLE_LABELS[bundleValue]
@@ -1249,17 +1331,14 @@ currency: "USD",
 value: deviceListPrice(optionsListing),
 items: [{ item_name: optionsListing.product_name }],
 });
-document.getElementById("optionsOverlay").classList.remove("open");
+closeOptionsPage(true);
 updateCartBadge();
 render();
 openAccModal();
 });
-document.getElementById("optCancelBtn").addEventListener("click", () => {
-document.getElementById("optionsOverlay").classList.remove("open");
-});
-document.getElementById("optionsOverlay").addEventListener("click", (e) => {
-if (e.target.id === "optionsOverlay") e.target.classList.remove("open");
-});
+document.getElementById("optCancelBtn").addEventListener("click", () => { closeOptionsPage(); });
+document.getElementById("optBackBtn").addEventListener("click", () => { closeOptionsPage(); });
+
 
 function openAccModal() { renderAccModal(); document.getElementById("accOverlay").classList.add("open"); }
 function renderAccModal() {
