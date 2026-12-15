@@ -518,15 +518,9 @@ footer a { color: var(--ink-soft); }
 
 
 <div id="serviceAddonSlot"></div>
-<div style="font-size:15px;font-weight:700;margin:18px 0 8px;color:#1d1d1f;">5. Protection</div>
-<label class="bundle-option">
-<input type="checkbox" id="warrantyOptIn" />
-<div class="bundle-text">
-<div class="bundle-name">12-Month Extended Warranty</div>
-<div class="bundle-desc">Optional protection beyond the included 90-day warranty.</div>
-</div>
-<div class="bundle-price" id="warrantyPriceLabel">$0.00</div>
-</label>
+<div id="dcSlot"></div>
+<input type="checkbox" id="warrantyOptIn" style="display:none;" />
+<span id="warrantyPriceLabel" style="display:none;">$0.00</span>
 
 <div style="display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #e2e8f0;padding-top:12px;margin-top:4px;">
 <span style="font-size:13px;color:#64748b;">Total</span>
@@ -1023,6 +1017,15 @@ render();
 // ====================== Device options modal ======================
 let optionsListing = null;
 
+// DeviceCare 1-year plans (prices from the retail hub dashboard).
+// Devices over $1,000 only offer the unlimited plan.
+const DC_PLANS = [
+  { price: 49.99, claims: "1 damage claim per year" },
+  { price: 79.99, claims: "3 damage claims per year" },
+  { price: 99.99, claims: "Unlimited claims for 1 year" },
+];
+const DC_HIGH_VALUE = 1000;
+let dcPlan = null;
 const MODEL_SIBS = {};
 const connChoice = {};
 function storageGB(s) { const m = String(s || "").match(/([\d.]+)\s*(tb|gb)?/i); return m ? Number(m[1]) * (/tb/i.test(m[2] || "") ? 1024 : 1) : 0; }
@@ -1065,6 +1068,7 @@ function renderOptSelectors(l) {
 }
 function switchStorage(id) {
   var old = optionsListing;
+  var keepPlan = dcPlan;
   var nl = allListings.find(function (x) { return x.listing_id === id; });
   if (!nl || !old) return;
   var vs = nl.variants || [];
@@ -1075,6 +1079,9 @@ function switchStorage(id) {
   getAddonState(id).protection = getAddonState(old.listing_id).protection;
   connChoice[id] = connChoice[old.listing_id];
   openOptions(id);
+  dcPlan = keepPlan;
+  renderDcPlans();
+  updateOptTotal();
 }
 function selectOptAttr(kind, value) {
 const l = optionsListing;
@@ -1097,12 +1104,14 @@ const wLabel = document.getElementById("warrantyPriceLabel");
 if (wLabel) wLabel.textContent = money(warrantyPriceForDevice({ retail_price: chosen.price }));
 renderOptSelectors(l);
 renderServiceAddon(l);
+renderDcPlans();
 updateOptTotal();
 }
-function openOptions(listingId) { const base = allListings.find((l) => l.listing_id === listingId); if (!base) return; const chosen = chosenVariant(base);
+function openOptions(listingId) { dcPlan = null; const base = allListings.find((l) => l.listing_id === listingId); if (!base) return; const chosen = chosenVariant(base);
 selectedGrade[base.listing_id] = chosen.grade;
 selectedCarrier[base.listing_id] = chosen.carrier;
-selectedColour[base.listing_id] = chosen.colour; const gradeEntry = chosenGrade(base); optionsListing = { ...base, device_catalog_id: chosen.device_catalog_id, quantity_available: chosen.quantity, carrier: chosen.carrier, colour: chosen.colour, condition_grade: gradeEntry.grade, retail_price: chosen.price }; document.getElementById("optSub").textContent = `${optionsListing.product_name} - ${money(deviceListPrice(optionsListing))}`; const cleanStorage = optionsListing.storage ? String(optionsListing.storage).replace(/gb/i, "").trim() : null; const carrierText = chosen.carrier === "Unlocked" ? "Unlocked" : `${chosen.carrier} Locked`; const colourText = chosen.colour === "Standard" ? null : chosen.colour; renderOptSelectors(base); renderServiceAddon(base); updateOptTotal(); const photoSlot = document.getElementById("optPhotoSlot"); if (photoSlot) { const photoUrl = PRODUCT_PHOTOS[base.listing_id]; photoSlot.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#e2e8f0,#f8fafc);"><div style="width:32%;height:58%;border-radius:16%;background:linear-gradient(145deg,#334155,#0f172a);box-shadow:0 12px 24px rgba(15,23,42,0.18);"></div></div>'; } document.getElementById("optDescription").textContent = descriptionForGrade(optionsListing.condition_grade); const defaultBundle = document.querySelector('input[name="bundle"][value="none"]'); if (defaultBundle) defaultBundle.checked = true; document.getElementById("warrantyOptIn").checked = false; document.getElementById("warrantyPriceLabel").textContent = money(warrantyPriceForDevice(optionsListing)); document.getElementById("optionsOverlay").classList.add("open"); } // ==================== Service + protection add-ons ====================
+selectedColour[base.listing_id] = chosen.colour; const gradeEntry = chosenGrade(base); optionsListing = { ...base, device_catalog_id: chosen.device_catalog_id, quantity_available: chosen.quantity, carrier: chosen.carrier, colour: chosen.colour, condition_grade: gradeEntry.grade, retail_price: chosen.price }; document.getElementById("optSub").textContent = `${optionsListing.product_name} - ${money(deviceListPrice(optionsListing))}`; const cleanStorage = optionsListing.storage ? String(optionsListing.storage).replace(/gb/i, "").trim() : null; const carrierText = chosen.carrier === "Unlocked" ? "Unlocked" : `${chosen.carrier} Locked`; const colourText = chosen.colour === "Standard" ? null : chosen.colour; renderOptSelectors(base); renderServiceAddon(base); updateOptTotal(); const photoSlot = document.getElementById("optPhotoSlot"); if (photoSlot) { const photoUrl = PRODUCT_PHOTOS[base.listing_id]; photoSlot.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#e2e8f0,#f8fafc);"><div style="width:32%;height:58%;border-radius:16%;background:linear-gradient(145deg,#334155,#0f172a);box-shadow:0 12px 24px rgba(15,23,42,0.18);"></div></div>'; } document.getElementById("optDescription").textContent = descriptionForGrade(optionsListing.condition_grade); const defaultBundle = document.querySelector('input[name="bundle"][value="none"]'); if (defaultBundle) defaultBundle.checked = true; document.getElementById("warrantyOptIn").checked = false; document.getElementById("warrantyPriceLabel").textContent = money(warrantyPriceForDevice(optionsListing)); renderDcPlans();
+document.getElementById("optionsOverlay").classList.add("open"); } // ==================== Service + protection add-ons ====================
 // "Activate with service" is only offered on devices sold Unlocked - locked
 // carrier variants (e.g. Total Wireless) show an explanatory panel instead.
 // No recurring billing integration here: activation/prepaid amounts are
@@ -1143,6 +1152,32 @@ function bindCare(l) {
     st.protection = !st.protection;
     renderServiceAddon(l);
     updateOptTotal();
+  });
+}
+function dcPlansFor(l) {
+  const price = optionsListing ? deviceListPrice(optionsListing) : deviceListPrice(l);
+  return price > DC_HIGH_VALUE ? DC_PLANS.filter(function (p) { return p.price === 99.99; }) : DC_PLANS;
+}
+function renderDcPlans() {
+  var slot = document.getElementById("dcSlot");
+  if (!slot || !optionsListing) return;
+  var plans = dcPlansFor(optionsListing);
+  if (dcPlan && !plans.some(function (p) { return p.price === dcPlan.price; })) dcPlan = null;
+  var html = optStepHead(5, "DeviceCare");
+  html += '<div style="font-size:12px;color:#6e6e73;margin:-4px 0 8px;">1-year coverage with every DeviceCare benefit included.</div>';
+  html += optTile('data-dc="none"', "No DeviceCare", "", !dcPlan, true);
+  plans.forEach(function (p) {
+    html += optTile('data-dc="' + p.price + '"', "DeviceCare 1YR - " + money(p.price), p.claims, !!dcPlan && dcPlan.price === p.price, true);
+  });
+  slot.innerHTML = html;
+  slot.querySelectorAll("[data-dc]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var val = btn.dataset.dc;
+      if (val === "none") dcPlan = null;
+      else { var p = DC_PLANS.find(function (x) { return String(x.price) === val; }); dcPlan = { label: "DeviceCare 1YR - " + p.claims + " (" + money(p.price) + ")", price: p.price }; }
+      renderDcPlans();
+      updateOptTotal();
+    });
   });
 }
 function renderServiceAddon(l) {
@@ -1188,7 +1223,7 @@ const bundlePrices = { none: 0, case_screen: 24.99, case_screen_charger: 39.99 }
 const bundlePrice = bundleInput ? (bundlePrices[bundleInput.value] || 0) : 0;
 const warrantyEl = document.getElementById("warrantyOptIn");
 const warrantyChecked = warrantyEl ? warrantyEl.checked : false;
-const warrantyPrice = warrantyChecked ? warrantyPriceForDevice({ retail_price: chosen.price }) : 0;
+const warrantyPrice = dcPlan ? dcPlan.price : 0;
 const addonCharges = serviceAddonCharges(optionsListing);
 const total = Number(chosen.price) + bundlePrice + warrantyPrice + addonCharges.total;
 const label = document.getElementById("optTotalLabel");
@@ -1205,9 +1240,7 @@ const bundleValue = bundleInput ? bundleInput.value : "none";
 const bundle = BUNDLE_LABELS[bundleValue]
 ? { label: BUNDLE_LABELS[bundleValue], price: Number(bundleInput.dataset.price) }
 : null;
-const warranty = document.getElementById("warrantyOptIn").checked
-? { label: `12-Month Extended Warranty ($${warrantyPriceForDevice(optionsListing)})`, price: warrantyPriceForDevice(optionsListing) }
-: null;
+const warranty = dcPlan ? { label: dcPlan.label, price: dcPlan.price } : null;
 const addonCharges = serviceAddonCharges(optionsListing);
 const addon = addonCharges.total > 0 || addonCharges.activation || addonCharges.protection ? addonCharges : null;
 cart.push({ kind: "device", listing: optionsListing, bundle, warranty, addon });
